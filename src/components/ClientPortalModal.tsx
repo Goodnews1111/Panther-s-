@@ -92,7 +92,7 @@ export function ClientPortalModal({ open, onClose, onRegistered }: ClientPortalM
             role="dialog"
             aria-modal="true"
             aria-label="Client Registration"
-            className="relative z-10 flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="relative z-10 flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white text-[#111111] shadow-2xl sm:rounded-3xl"
           >
             {/* Clean Obsidian + Real Panther Logo Header */}
             <div className="relative bg-[#060606] px-6 py-5 text-white">

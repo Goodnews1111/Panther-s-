@@ -22,4 +22,6 @@ export const STORE_CONFIG = {
   },
   clientInviteParam: 'vip',
   clientInviteValue: 'join',
+  /** Private owner passcode required to unlock Seller / Manager Portal at /?seller=admin */
+  sellerPasscode: 'panther2026',
 } as const;

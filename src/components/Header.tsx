@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-import { Search, ShoppingBag, Heart, Share2, X, Bell, Check } from 'lucide-react';
+import { Search, ShoppingBag, Heart, Share2, X, Bell, Check, UserPlus } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { useShop } from '../context/ShopContext';
 
@@ -9,9 +9,8 @@ interface HeaderProps {
   onSearchChange: (q: string) => void;
   onOpenCart: () => void;
   onOpenWishlist: () => void;
-  onOpenSellerInfo: () => void;
+  onOpenClientRegister: () => void;
   onOpenNotifications: () => void;
-  onSecretClientTrigger: () => void;
   onResetHome: () => void;
 }
 
@@ -30,9 +29,8 @@ export function Header({
   onSearchChange,
   onOpenCart,
   onOpenWishlist,
-  onOpenSellerInfo,
+  onOpenClientRegister,
   onOpenNotifications,
-  onSecretClientTrigger,
   onResetHome,
 }: HeaderProps) {
   const { cartCount, wishlist, activeClient, unreadNotificationsCount, showToast } = useShop();
@@ -49,10 +47,6 @@ export function Header({
     restDelta: 0.001,
   });
 
-  // Discreet 5-tap secret gesture on the Panther logo for Hidden Client Registration
-  const tapCountRef = useRef(0);
-  const tapResetRef = useRef<number | null>(null);
-
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
@@ -68,23 +62,6 @@ export function Header({
       window.setTimeout(() => mobileInputRef.current?.focus(), 60);
     }
   }, [mobileSearchOpen]);
-
-  const handleBrandTap = () => {
-    tapCountRef.current += 1;
-    if (tapResetRef.current) window.clearTimeout(tapResetRef.current);
-
-    if (tapCountRef.current >= 5) {
-      tapCountRef.current = 0;
-      onSecretClientTrigger();
-      return;
-    }
-
-    tapResetRef.current = window.setTimeout(() => {
-      tapCountRef.current = 0;
-    }, 1400);
-
-    onResetHome();
-  };
 
   const handleShareStore = async () => {
     const url = window.location.origin + window.location.pathname;
@@ -112,38 +89,28 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0A0A0D]/92 backdrop-blur-xl">
-      {/* Compact Single-Row Top Bar (56px mobile, 62px desktop) */}
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3.5 sm:h-[62px] sm:px-6">
-        {/* Brand Crest */}
-        <div className="flex min-w-0 items-center gap-2.5">
-          <button
-            onClick={handleBrandTap}
-            className="group flex items-center gap-2 text-left focus:outline-none sm:gap-2.5"
-          >
-            <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-[#060606] ring-1 ring-[#C89D3C]/50 transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10">
-              <img
-                src={STORE_CONFIG.logoPath}
-                alt={STORE_CONFIG.brandName}
-                className="h-full w-full scale-[1.22] object-cover object-top"
-              />
-            </div>
-            <div className="leading-tight">
-              <span className="font-brand block text-sm font-bold tracking-[0.16em] text-white sm:text-lg">
-                {STORE_CONFIG.brandName}
-              </span>
-              <span className="block text-[9px] font-medium tracking-[0.12em] text-[#C89D3C] uppercase sm:text-[10px]">
-                {STORE_CONFIG.brandSubtitle}
-              </span>
-            </div>
-          </button>
-
-          <button
-            onClick={onOpenSellerInfo}
-            className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] font-semibold text-stone-300 transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C] lg:inline-flex"
-          >
-            Contact
-          </button>
-        </div>
+        {/* Brand Crest (Contact button removed from navbar as requested) */}
+        <button
+          onClick={onResetHome}
+          className="group flex min-w-0 items-center gap-2 text-left focus:outline-none sm:gap-2.5"
+        >
+          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-[#060606] ring-1 ring-[#C89D3C]/50 transition-transform duration-300 group-hover:scale-105 sm:h-10 sm:w-10">
+            <img
+              src={STORE_CONFIG.logoPath}
+              alt={STORE_CONFIG.brandName}
+              className="h-full w-full scale-[1.22] object-cover object-top"
+            />
+          </div>
+          <div className="leading-tight">
+            <span className="font-brand block text-sm font-bold tracking-[0.16em] text-white sm:text-lg">
+              {STORE_CONFIG.brandName}
+            </span>
+            <span className="block text-[9px] font-medium tracking-[0.12em] text-[#C89D3C] uppercase sm:text-[10px]">
+              {STORE_CONFIG.brandSubtitle}
+            </span>
+          </div>
+        </button>
 
         {/* Desktop Search Bar */}
         <div ref={searchWrapRef} className="relative hidden max-w-md flex-1 md:block">
@@ -189,9 +156,8 @@ export function Header({
           )}
         </div>
 
-        {/* Right Actions */}
+        {/* Right Actions: Search (mobile), Share, Saved, Sign Up / Alerts, and Bag */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {/* Mobile Expandable Search Toggle (keeps mobile header sleek & single-row) */}
           <button
             onClick={() => setMobileSearchOpen((v) => !v)}
             aria-label="Search products"
@@ -204,29 +170,11 @@ export function Header({
             {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
 
-          {/* Shown ONLY to registered VIP clients */}
-          {activeClient && (
-            <button
-              onClick={onOpenNotifications}
-              aria-label="New product drop alerts"
-              title={`Drop alerts for ${activeClient.fullName}`}
-              className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/50 bg-[#C89D3C]/12 px-2.5 text-xs font-semibold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] sm:px-3"
-            >
-              <Bell className="h-4 w-4" />
-              <span className="hidden sm:inline">Alerts</span>
-              {unreadNotificationsCount > 0 && (
-                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E2B33C] px-1 text-[10px] font-extrabold text-[#08080A]">
-                  {unreadNotificationsCount}
-                </span>
-              )}
-            </button>
-          )}
-
           <button
             onClick={handleShareStore}
             aria-label="Share store link"
             title="Share store link"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-stone-200 transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C]"
+            className="hidden h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-stone-200 transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C] sm:inline-flex"
           >
             {copiedStore ? (
               <Check className="h-4 w-4 text-[#E2B33C]" />
@@ -248,6 +196,32 @@ export function Header({
             )}
           </button>
 
+          {/* Sign Up beside Bag for customers to register as client — becomes Alerts bell once signed up */}
+          {activeClient ? (
+            <button
+              onClick={onOpenNotifications}
+              aria-label="New product drop alerts"
+              title={`Drop alerts for ${activeClient.fullName}`}
+              className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/55 bg-[#C89D3C]/12 px-2.5 text-xs font-semibold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] sm:px-3.5"
+            >
+              <Bell className="h-4 w-4" />
+              <span className="hidden sm:inline">Alerts</span>
+              {unreadNotificationsCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E2B33C] px-1 text-[10px] font-extrabold text-[#08080A]">
+                  {unreadNotificationsCount}
+                </span>
+              )}
+            </button>
+          ) : (
+            <button
+              onClick={onOpenClientRegister}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/60 bg-[#C89D3C]/10 px-3 text-[11px] font-bold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] active:scale-95 sm:px-3.5 sm:text-xs"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Sign Up</span>
+            </button>
+          )}
+
           <button
             onClick={onOpenCart}
             aria-label="Open bag"
@@ -262,7 +236,7 @@ export function Header({
         </div>
       </div>
 
-      {/* Smooth Slide-Down Mobile Search Bar (only shown when user taps Search icon) */}
+      {/* Smooth Slide-Down Mobile Search Bar */}
       <AnimatePresence>
         {(mobileSearchOpen || Boolean(searchQuery)) && (
           <motion.div

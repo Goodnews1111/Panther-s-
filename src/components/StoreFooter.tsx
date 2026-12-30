@@ -24,7 +24,6 @@ interface StoreFooterProps {
   onSelectAll: (cat: CategoryFilter) => void;
   onSelectProduct: (product: Product) => void;
   onOpenSellerInfo: () => void;
-  onOpenSellerStudio: () => void;
   onReplayIntro: () => void;
 }
 
@@ -79,7 +78,6 @@ export function StoreFooter({
   onSelectAll,
   onSelectProduct,
   onOpenSellerInfo,
-  onOpenSellerStudio,
   onReplayIntro,
 }: StoreFooterProps) {
   const { showToast } = useShop();
@@ -344,12 +342,6 @@ export function StoreFooter({
             </p>
             <div className="flex items-center gap-4">
               <span>{STORE_CONFIG.deliveryNote}</span>
-              <button
-                onClick={onOpenSellerStudio}
-                className="text-stone-600 transition hover:text-stone-300"
-              >
-                Manage Store
-              </button>
             </div>
           </div>
         </div>

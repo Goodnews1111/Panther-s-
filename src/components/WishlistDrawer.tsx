@@ -32,7 +32,7 @@ export function WishlistDrawer({ open, onClose, onSelectProduct }: WishlistDrawe
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 32, stiffness: 340 }}
             aria-label="Saved Items"
-            className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-md flex-col bg-white text-[#111111] shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
               <div className="flex items-center gap-2">

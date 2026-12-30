@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { RotateCcw } from 'lucide-react';
 import { CategoryFilter, Product, ProductCategory, SortOption } from '../types/product';
 import { CATEGORY_META, CATEGORY_ORDER } from '../data/products';
+import { CustomSelect, SelectOption } from './CustomSelect';
 
 interface CategoryBarProps {
   activeCategory: CategoryFilter;
@@ -16,11 +17,11 @@ interface CategoryBarProps {
   onResetFilters: () => void;
 }
 
-const SORT_OPTIONS: { id: SortOption; label: string }[] = [
-  { id: 'featured', label: 'Featured' },
-  { id: 'newest', label: 'Newest' },
-  { id: 'price-asc', label: 'Price: Low → High' },
-  { id: 'price-desc', label: 'Price: High → Low' },
+const SORT_OPTIONS: SelectOption<SortOption>[] = [
+  { value: 'featured', label: 'Featured' },
+  { value: 'newest', label: 'Newest' },
+  { value: 'price-asc', label: 'Price: Low → High' },
+  { value: 'price-desc', label: 'Price: High → Low' },
 ];
 
 export function CategoryBar({
@@ -92,18 +93,17 @@ export function CategoryBar({
                 <span className="hidden sm:inline">Reset</span>
               </button>
             )}
-            <select
+
+            {/* Custom Sleek Animated Sort Dropdown */}
+            <CustomSelect<SortOption>
               value={sortBy}
-              onChange={(e) => onSortChange(e.target.value as SortOption)}
-              aria-label="Sort products"
-              className="hidden rounded-full border border-white/15 bg-[#16161C] px-3.5 py-1.5 text-xs font-semibold text-stone-200 focus:border-[#C89D3C] focus:outline-none sm:block"
-            >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id} className="bg-[#141418] text-white">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              options={SORT_OPTIONS}
+              onChange={onSortChange}
+              variant="dark"
+              align="right"
+              ariaLabel="Sort products"
+              className="w-[126px] sm:w-[162px]"
+            />
           </div>
         </div>
 

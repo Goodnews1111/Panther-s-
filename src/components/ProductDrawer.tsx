@@ -118,7 +118,7 @@ export function ProductDrawer({
             role="dialog"
             aria-modal="true"
             aria-label={product.name}
-            className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white text-[#111111] shadow-2xl sm:rounded-3xl"
           >
             <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
               <div className="h-1 w-10 rounded-full bg-stone-300" />

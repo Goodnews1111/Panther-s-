@@ -73,7 +73,7 @@ export function CartDrawer({ open, onClose }: CartDrawerProps) {
             exit={{ x: '100%' }}
             transition={{ duration: 0.25 }}
             aria-label="Shopping Bag"
-            className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-md flex-col bg-white text-[#111111] shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-5">
               <h2 className="font-editorial text-2xl font-medium text-[#141414]">

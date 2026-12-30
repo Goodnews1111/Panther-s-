@@ -33,7 +33,7 @@ const CATEGORY_BACKDROPS: Record<CategoryFilter, string> = {
 };
 
 function StorefrontContent() {
-  const { products, recentlyViewed, markViewed, toastMessage, activeClient } = useShop();
+  const { products, recentlyViewed, markViewed, toastMessage } = useShop();
 
   const [introKey, setIntroKey] = useState(0);
   const [showIntro, setShowIntro] = useState(true);
@@ -204,11 +204,8 @@ function StorefrontContent() {
           onSearchChange={setSearchQuery}
           onOpenCart={() => setCartOpen(true)}
           onOpenWishlist={() => setWishlistOpen(true)}
-          onOpenSellerInfo={() => setSellerInfoOpen(true)}
+          onOpenClientRegister={() => setClientPortalOpen(true)}
           onOpenNotifications={() => setNotificationsOpen(true)}
-          onSecretClientTrigger={() =>
-            activeClient ? setNotificationsOpen(true) : setClientPortalOpen(true)
-          }
           onResetHome={handleResetHome}
         />
 
@@ -342,7 +339,6 @@ function StorefrontContent() {
           onSelectAll={handleSelectCategory}
           onSelectProduct={(p) => handleOpenProduct(p)}
           onOpenSellerInfo={() => setSellerInfoOpen(true)}
-          onOpenSellerStudio={() => setSellerStudioOpen(true)}
           onReplayIntro={handleReplayIntro}
         />
 
@@ -387,7 +383,6 @@ function StorefrontContent() {
         <SellerStudioModal
           open={sellerStudioOpen}
           onClose={() => setSellerStudioOpen(false)}
-          onPreviewClientRegistration={() => setClientPortalOpen(true)}
         />
 
         <SellerInfoModal open={sellerInfoOpen} onClose={() => setSellerInfoOpen(false)} />

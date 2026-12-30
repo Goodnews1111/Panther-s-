@@ -7,22 +7,22 @@ import {
   Trash2,
   Copy,
   Check,
-  Sparkles,
   Users,
   BellRing,
   Link2,
   MessageCircle,
-  Eye,
+  Lock,
+  ShieldCheck,
 } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { Product, ProductCategory } from '../types/product';
 import { useShop } from '../context/ShopContext';
 import { CATEGORY_META, CATEGORY_ORDER } from '../data/products';
+import { CustomSelect, SelectOption } from './CustomSelect';
 
 interface SellerStudioModalProps {
   open: boolean;
   onClose: () => void;
-  onPreviewClientRegistration: () => void;
 }
 
 const DEFAULT_SIZES: Record<ProductCategory, string[]> = {
@@ -33,11 +33,25 @@ const DEFAULT_SIZES: Record<ProductCategory, string[]> = {
   boxers: ['S', 'M', 'L', 'XL', 'XXL'],
 };
 
-export function SellerStudioModal({
-  open,
-  onClose,
-  onPreviewClientRegistration,
-}: SellerStudioModalProps) {
+const DEPARTMENT_OPTIONS: SelectOption<ProductCategory>[] = CATEGORY_ORDER.map((cat) => ({
+  value: cat,
+  label: CATEGORY_META[cat].label,
+}));
+
+type BadgeChoice = 'NEW DROP' | 'SIGNATURE' | 'PACK DEAL' | 'BESTSELLER' | 'LIMITED' | 'NONE';
+
+const BADGE_OPTIONS: SelectOption<BadgeChoice>[] = [
+  { value: 'NEW DROP', label: 'NEW DROP' },
+  { value: 'SIGNATURE', label: 'SIGNATURE' },
+  { value: 'PACK DEAL', label: 'PACK DEAL' },
+  { value: 'BESTSELLER', label: 'BESTSELLER' },
+  { value: 'LIMITED', label: 'LIMITED' },
+  { value: 'NONE', label: 'No Badge' },
+];
+
+const SELLER_AUTH_KEY = 'panther_seller_unlocked_v1';
+
+export function SellerStudioModal({ open, onClose }: SellerStudioModalProps) {
   const {
     products,
     clients,
@@ -48,6 +62,16 @@ export function SellerStudioModal({
     showToast,
   } = useShop();
 
+  const [unlocked, setUnlocked] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(SELLER_AUTH_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [passcodeInput, setPasscodeInput] = useState('');
+  const [passcodeError, setPasscodeError] = useState(false);
+
   const [tab, setTab] = useState<'publish' | 'clients'>('publish');
 
   const [name, setName] = useState('');
@@ -57,7 +81,7 @@ export function SellerStudioModal({
   const [originalPrice, setOriginalPrice] = useState('70');
   const [colorName, setColorName] = useState('Obsidian Black');
   const [colorHex, setColorHex] = useState('#14161A');
-  const [badge, setBadge] = useState<Product['badge']>('NEW DROP');
+  const [badgeChoice, setBadgeChoice] = useState<BadgeChoice>('NEW DROP');
   const [description, setDescription] = useState('');
   const [imagePreview, setImagePreview] = useState('');
   const [notifyClients, setNotifyClients] = useState(true);
@@ -70,6 +94,33 @@ export function SellerStudioModal({
     typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}?${STORE_CONFIG.clientInviteParam}=${STORE_CONFIG.clientInviteValue}`
       : `?${STORE_CONFIG.clientInviteParam}=${STORE_CONFIG.clientInviteValue}`;
+
+  const handleUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passcodeInput.trim().toLowerCase() === STORE_CONFIG.sellerPasscode.toLowerCase()) {
+      setUnlocked(true);
+      setPasscodeError(false);
+      setPasscodeInput('');
+      try {
+        sessionStorage.setItem(SELLER_AUTH_KEY, 'true');
+      } catch {
+        /* ignore */
+      }
+      showToast('Seller Portal unlocked');
+    } else {
+      setPasscodeError(true);
+    }
+  };
+
+  const handleLock = () => {
+    setUnlocked(false);
+    try {
+      sessionStorage.removeItem(SELLER_AUTH_KEY);
+    } catch {
+      /* ignore */
+    }
+    onClose();
+  };
 
   const handleCategoryChange = (nextCat: ProductCategory) => {
     setCategory(nextCat);
@@ -91,7 +142,7 @@ export function SellerStudioModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numericPrice = Number(price);
-    const numericOriginal = Number(originalPrice);
+    const numericOriginal = originalPrice ? Number(originalPrice) : undefined;
     if (!name.trim() || Number.isNaN(numericPrice) || numericPrice <= 0) {
       showToast('Enter a valid product name and price');
       return;
@@ -104,10 +155,10 @@ export function SellerStudioModal({
       subCategory: subCategory.trim() || CATEGORY_META[category].subTypes[0],
       price: numericPrice,
       originalPrice:
-        !Number.isNaN(numericOriginal) && numericOriginal > numericPrice
+        numericOriginal && !Number.isNaN(numericOriginal) && numericOriginal > numericPrice
           ? numericOriginal
           : undefined,
-      badge,
+      badge: badgeChoice === 'NONE' ? undefined : badgeChoice,
       image: imagePreview.trim() || CATEGORY_META[category].coverImage,
       colors: [{ name: colorName.trim() || 'Default', hex: colorHex }],
       sizes: DEFAULT_SIZES[category],
@@ -117,7 +168,7 @@ export function SellerStudioModal({
       description:
         description.trim() ||
         `Freshly dropped ${subCategory.toLowerCase()} piece ready for quick delivery.`,
-      highlights: ['Curated directly by seller', 'Fast order confirmation via chat'],
+      highlights: ['Curated directly by seller', 'Fast order confirmation via WhatsApp'],
       inStock: true,
       featured: true,
       createdAt: new Date().toISOString(),
@@ -134,7 +185,7 @@ export function SellerStudioModal({
     try {
       await navigator.clipboard.writeText(privateInviteUrl);
       setCopiedInvite(true);
-      showToast('Private VIP Client Invite Link copied!');
+      showToast('Client registration link copied');
       setTimeout(() => setCopiedInvite(false), 1800);
     } catch {
       showToast('Copy the link manually');
@@ -145,12 +196,15 @@ export function SellerStudioModal({
     try {
       await navigator.clipboard.writeText(JSON.stringify(products, null, 2));
       setCopiedJson(true);
-      showToast('Catalog JSON copied!');
+      showToast('Catalog JSON copied');
       setTimeout(() => setCopiedJson(false), 1800);
     } catch {
       showToast('Unable to copy JSON');
     }
   };
+
+  const inputBase =
+    'w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-medium text-[#111111] placeholder:font-normal placeholder:text-stone-400 transition focus:border-[#0A0A0A] focus:bg-white focus:ring-2 focus:ring-[#C89D3C]/30 focus:outline-none';
 
   return (
     <AnimatePresence>
@@ -161,68 +215,119 @@ export function SellerStudioModal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#0E1116]/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/65 backdrop-blur-xs"
           />
 
           <motion.div
-            initial={{ y: 40, opacity: 0 }}
+            initial={{ y: 32, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            exit={{ y: 32, opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            className="relative z-10 flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white text-[#111111] shadow-2xl sm:rounded-3xl"
           >
-            {/* Header */}
-            <div className="bg-[#0E1116] px-5 py-4 text-white">
+            {/* Obsidian Header */}
+            <div className="bg-[#060606] px-5 py-4 text-white">
               <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <Sparkles className="h-4 w-4 text-[#C49A45]" />
-                    <h2 className="font-display text-base font-extrabold">
-                      Seller Portal & Drop Manager
-                    </h2>
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#C89D3C]/15 text-[#E2B33C] ring-1 ring-[#C89D3C]/40">
+                    {unlocked ? <ShieldCheck className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
                   </div>
-                  <p className="text-[11px] text-stone-400">
-                    Publish new pieces, trigger client alerts & share private client invites
-                  </p>
+                  <div>
+                    <h2 className="text-sm font-extrabold tracking-wide text-white uppercase sm:text-base">
+                      Seller Portal
+                    </h2>
+                    <p className="text-[11px] text-stone-400">
+                      {unlocked
+                        ? 'Owner access • Manage drops & clients'
+                        : 'Restricted to store owner only'}
+                    </p>
+                  </div>
                 </div>
-                <button
-                  onClick={onClose}
-                  aria-label="Close Seller Portal"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-stone-200 hover:bg-white/20"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {unlocked && (
+                    <button
+                      onClick={handleLock}
+                      className="rounded-full border border-white/15 px-2.5 py-1 text-[10px] font-semibold text-stone-300 transition hover:border-[#C89D3C] hover:text-[#E2B33C]"
+                    >
+                      Lock
+                    </button>
+                  )}
+                  <button
+                    onClick={onClose}
+                    aria-label="Close Seller Portal"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-stone-200 hover:bg-white/20"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
 
-              <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-xl bg-white/8 p-1">
-                <button
-                  onClick={() => setTab('publish')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
-                    tab === 'publish'
-                      ? 'bg-white text-[#0E1116]'
-                      : 'text-stone-300 hover:text-white'
-                  }`}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Publish New Drop
-                </button>
-                <button
-                  onClick={() => setTab('clients')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
-                    tab === 'clients'
-                      ? 'bg-white text-[#0E1116]'
-                      : 'text-stone-300 hover:text-white'
-                  }`}
-                >
-                  <Users className="h-3.5 w-3.5" />
-                  Clients & Invite ({clients.length})
-                </button>
-              </div>
+              {unlocked && (
+                <div className="mt-3.5 grid grid-cols-2 gap-1.5 rounded-xl bg-white/8 p-1">
+                  <button
+                    onClick={() => setTab('publish')}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
+                      tab === 'publish'
+                        ? 'bg-[#C89D3C] text-[#08080A]'
+                        : 'text-stone-300 hover:text-white'
+                    }`}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Publish Drop
+                  </button>
+                  <button
+                    onClick={() => setTab('clients')}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-bold transition ${
+                      tab === 'clients'
+                        ? 'bg-[#C89D3C] text-[#08080A]'
+                        : 'text-stone-300 hover:text-white'
+                    }`}
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    Clients ({clients.length})
+                  </button>
+                </div>
+              )}
             </div>
 
-            {tab === 'publish' ? (
-              <form onSubmit={handleSubmit} className="flex-1 space-y-3.5 overflow-y-auto px-5 py-4">
+            {/* Passcode Gate (Blocks visitors & registered clients from Manager view) */}
+            {!unlocked ? (
+              <form onSubmit={handleUnlock} className="space-y-4 p-6">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-stone-700">
+                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                    Owner Passcode
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    autoFocus
+                    value={passcodeInput}
+                    onChange={(e) => {
+                      setPasscodeInput(e.target.value);
+                      setPasscodeError(false);
+                    }}
+                    placeholder="Enter seller passcode"
+                    className={inputBase}
+                  />
+                  {passcodeError && (
+                    <p className="mt-1.5 text-xs font-semibold text-red-600">
+                      Incorrect passcode. This portal is restricted to the store owner.
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0A0A0A] py-3 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-[#C89D3C] hover:text-[#0A0A0A]"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  Unlock Seller Portal
+                </button>
+              </form>
+            ) : tab === 'publish' ? (
+              <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
                     Product Name *
                   </label>
                   <input
@@ -231,48 +336,60 @@ export function SellerStudioModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., Italian Leather Corporate Oxford"
-                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-[#0F5132] focus:outline-none"
+                    className={inputBase}
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-700">Department</label>
-                    <select
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                      Department
+                    </label>
+                    <CustomSelect<ProductCategory>
                       value={category}
-                      onChange={(e) => handleCategoryChange(e.target.value as ProductCategory)}
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold focus:border-[#0F5132] focus:outline-none"
-                    >
-                      {CATEGORY_ORDER.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {CATEGORY_META[cat].label}
-                        </option>
-                      ))}
-                    </select>
+                      options={DEPARTMENT_OPTIONS}
+                      onChange={handleCategoryChange}
+                      variant="light"
+                      ariaLabel="Select department"
+                    />
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-700">
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">
                       Wear Type / Sub-Category
                     </label>
                     <input
-                      list="subtype-suggestions"
+                      type="text"
                       value={subCategory}
                       onChange={(e) => setSubCategory(e.target.value)}
-                      placeholder="e.g., Corporate Shoes"
-                      className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold focus:border-[#0F5132] focus:outline-none"
+                      placeholder="e.g., Sneakers"
+                      className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-xs font-semibold text-[#111111] placeholder:font-normal placeholder:text-stone-400 transition focus:border-[#0A0A0A] focus:bg-white focus:ring-2 focus:ring-[#C89D3C]/30 focus:outline-none"
                     />
-                    <datalist id="subtype-suggestions">
-                      {CATEGORY_META[category].subTypes.map((st) => (
-                        <option key={st} value={st} />
-                      ))}
-                    </datalist>
                   </div>
+                </div>
+
+                {/* Quick-tap Sub-Type Suggestions */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-semibold text-stone-500">Quick types:</span>
+                  {CATEGORY_META[category].subTypes.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setSubCategory(st)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                        subCategory === st
+                          ? 'bg-[#0A0A0A] text-[#E2B33C]'
+                          : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="grid grid-cols-3 gap-2.5">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-700">Price *</label>
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">Price *</label>
                     <input
                       type="number"
                       min="1"
@@ -280,65 +397,66 @@ export function SellerStudioModal({
                       required
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
-                      className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-[#0F5132] focus:outline-none"
+                      className={inputBase}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-700">Old Price</label>
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                      Old Price
+                    </label>
                     <input
                       type="number"
                       min="0"
                       step="0.01"
                       value={originalPrice}
                       onChange={(e) => setOriginalPrice(e.target.value)}
-                      className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-[#0F5132] focus:outline-none"
+                      placeholder="Optional"
+                      className={inputBase}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-700">Badge</label>
-                    <select
-                      value={badge ?? 'NEW DROP'}
-                      onChange={(e) => setBadge(e.target.value as Product['badge'])}
-                      className="w-full rounded-xl border border-stone-200 bg-white px-2 py-2 text-xs font-semibold focus:border-[#0F5132] focus:outline-none"
-                    >
-                      <option value="NEW DROP">NEW DROP</option>
-                      <option value="SIGNATURE">SIGNATURE</option>
-                      <option value="PACK DEAL">PACK DEAL</option>
-                      <option value="BESTSELLER">BESTSELLER</option>
-                      <option value="LIMITED">LIMITED</option>
-                    </select>
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">Badge</label>
+                    <CustomSelect<BadgeChoice>
+                      value={badgeChoice}
+                      options={BADGE_OPTIONS}
+                      onChange={setBadgeChoice}
+                      variant="light"
+                      align="right"
+                      ariaLabel="Select badge"
+                    />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
                   <div className="col-span-2">
-                    <label className="mb-1 block text-xs font-bold text-stone-700">
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">
                       Color Label
                     </label>
                     <input
                       type="text"
                       value={colorName}
                       onChange={(e) => setColorName(e.target.value)}
-                      className="w-full rounded-xl border border-stone-200 px-3 py-2 text-sm focus:border-[#0F5132] focus:outline-none"
+                      placeholder="e.g., Obsidian Black"
+                      className={inputBase}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-stone-700">Swatch</label>
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">Swatch</label>
                     <input
                       type="color"
                       value={colorHex}
                       onChange={(e) => setColorHex(e.target.value)}
-                      className="h-9.5 w-full cursor-pointer rounded-xl border border-stone-200 bg-white p-1"
+                      className="h-[42px] w-full cursor-pointer rounded-xl border border-stone-300 bg-stone-50 p-1"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-stone-700">
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
                     Product Photo (Upload or Paste URL)
                   </label>
                   <div className="flex items-center gap-2">
-                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-stone-300 bg-[#F7F6F3] px-3 py-2 text-xs font-semibold text-stone-700 hover:border-[#0F5132]">
+                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-stone-400 bg-stone-50 px-3.5 py-2.5 text-xs font-bold text-[#111111] transition hover:border-[#0A0A0A] hover:bg-stone-100">
                       <Upload className="h-3.5 w-3.5" />
                       Upload Photo
                       <input
@@ -353,7 +471,7 @@ export function SellerStudioModal({
                       value={imagePreview.startsWith('data:') ? '' : imagePreview}
                       onChange={(e) => setImagePreview(e.target.value)}
                       placeholder="Or paste image URL..."
-                      className="min-w-0 flex-1 rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-[#0F5132] focus:outline-none"
+                      className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2.5 text-xs font-medium text-[#111111] placeholder:text-stone-400 focus:border-[#0A0A0A] focus:bg-white focus:outline-none"
                     />
                   </div>
                   {imagePreview && (
@@ -361,9 +479,9 @@ export function SellerStudioModal({
                       <img
                         src={imagePreview}
                         alt="Preview"
-                        className="h-12 w-12 rounded-lg object-cover ring-1 ring-stone-200"
+                        className="h-12 w-12 rounded-lg object-cover ring-1 ring-stone-300"
                       />
-                      <span className="text-[11px] font-semibold text-[#0F5132]">
+                      <span className="text-[11px] font-semibold text-[#8D6C22]">
                         Photo ready to publish
                       </span>
                     </div>
@@ -371,7 +489,7 @@ export function SellerStudioModal({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-stone-700">
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
                     Short Description
                   </label>
                   <textarea
@@ -379,41 +497,41 @@ export function SellerStudioModal({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Fabric, fit notes, pack count..."
-                    className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs focus:border-[#0F5132] focus:outline-none"
+                    className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-xs font-medium text-[#111111] placeholder:font-normal placeholder:text-stone-400 transition focus:border-[#0A0A0A] focus:bg-white focus:ring-2 focus:ring-[#C89D3C]/30 focus:outline-none"
                   />
                 </div>
 
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[#0F5132]/20 bg-[#E8F3EE]/60 px-3.5 py-2.5 text-xs">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-[#C89D3C]/35 bg-[#FBF4E4]/70 px-3.5 py-2.5 text-xs">
                   <input
                     type="checkbox"
                     checked={notifyClients}
                     onChange={(e) => setNotifyClients(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#0F5132]"
+                    className="h-4 w-4 rounded accent-[#0A0A0A]"
                   />
-                  <span className="flex items-center gap-1.5 font-bold text-[#0F5132]">
-                    <BellRing className="h-3.5 w-3.5" />
+                  <span className="flex items-center gap-1.5 font-bold text-[#111111]">
+                    <BellRing className="h-3.5 w-3.5 text-[#8D6C22]" />
                     Notify registered clients when published
                   </span>
                 </label>
 
                 <button
                   type="submit"
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0E1116] py-3 text-sm font-bold text-white transition hover:bg-[#0F5132]"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0A0A0A] py-3 text-sm font-bold text-white transition hover:bg-[#C89D3C] hover:text-[#0A0A0A]"
                 >
                   <Plus className="h-4 w-4" />
                   Publish Drop to Live Store
                 </button>
 
                 {customItems.length > 0 && (
-                  <div className="border-t border-stone-100 pt-3">
+                  <div className="border-t border-stone-200 pt-3">
                     <div className="mb-2 flex items-center justify-between">
-                      <span className="text-xs font-bold text-stone-600">
+                      <span className="text-xs font-bold text-stone-700">
                         Published Drops ({customItems.length})
                       </span>
                       <button
                         type="button"
                         onClick={resetCustomProducts}
-                        className="text-[11px] font-semibold text-red-500 hover:underline"
+                        className="text-[11px] font-semibold text-red-600 hover:underline"
                       >
                         Reset custom items
                       </button>
@@ -422,16 +540,16 @@ export function SellerStudioModal({
                       {customItems.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between rounded-xl bg-[#F7F6F3] px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-xl bg-stone-100 px-3 py-2 text-xs"
                         >
-                          <span className="truncate font-semibold text-[#111315]">
+                          <span className="truncate font-semibold text-[#111111]">
                             {item.name}{' '}
-                            <span className="text-stone-400">({item.subCategory})</span>
+                            <span className="text-stone-500">({item.subCategory})</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => deleteCustomProduct(item.id)}
-                            className="text-stone-400 hover:text-red-500"
+                            className="text-stone-500 hover:text-red-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -441,15 +559,15 @@ export function SellerStudioModal({
                   </div>
                 )}
 
-                <div className="border-t border-stone-100 pt-3">
+                <div className="border-t border-stone-200 pt-3">
                   <button
                     type="button"
                     onClick={handleCopyCatalogJson}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-200"
+                    className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-stone-100 py-2.5 text-xs font-bold text-stone-800 hover:bg-stone-200"
                   >
                     {copiedJson ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-[#0F5132]" />
+                        <Check className="h-3.5 w-3.5 text-[#8D6C22]" />
                         Copied Catalog JSON
                       </>
                     ) : (
@@ -462,64 +580,38 @@ export function SellerStudioModal({
                 </div>
               </form>
             ) : (
-              <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-                {/* Private Invite Link Box */}
-                <div className="rounded-2xl border border-[#C49A45]/40 bg-[#FBF5E8] p-4">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#111315]">
-                    <Link2 className="h-4 w-4 text-[#0F5132]" />
-                    Hidden Client Registration Link
+              <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5">
+                <div className="rounded-2xl border border-[#C89D3C]/40 bg-[#FBF4E4]/70 p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#111111]">
+                    <Link2 className="h-4 w-4 text-[#8D6C22]" />
+                    Direct Client Registration Link
                   </div>
                   <p className="mt-1 text-[11px] leading-relaxed text-stone-600">
-                    Regular visitors never see a signup button. Share this private link with trusted
-                    customers so they can register and receive new drop alerts:
+                    Share this link or let shoppers tap Sign Up in the navbar to join your client
+                    list for drop notifications:
                   </p>
                   <div className="mt-2.5 flex items-center gap-2">
-                    <code className="min-w-0 flex-1 truncate rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-[11px] font-semibold text-[#0E1116]">
+                    <code className="min-w-0 flex-1 truncate rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-[11px] font-semibold text-[#111111]">
                       {privateInviteUrl}
                     </code>
                     <button
                       onClick={handleCopyInvite}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0E1116] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#0F5132]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#0A0A0A] px-3 py-2 text-[11px] font-bold text-white hover:bg-[#C89D3C] hover:text-[#0A0A0A]"
                     >
                       {copiedInvite ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       Copy
                     </button>
                   </div>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    <button
-                      onClick={() => {
-                        onClose();
-                        onPreviewClientRegistration();
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#0F5132] px-3.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#0A3A24]"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Test / Open Registration Form
-                    </button>
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(
-                        `Hey! Here is your private client invite to ${STORE_CONFIG.brandName} so you get notified first when new wears & footwear drop:\n${privateInviteUrl}`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-[11px] font-bold text-[#111315] hover:bg-stone-50"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5 text-[#0F5132]" />
-                      Share Invite on WhatsApp
-                    </a>
-                  </div>
                 </div>
 
-                {/* Registered Clients Roster */}
                 <div>
-                  <h3 className="mb-2 text-xs font-extrabold tracking-wide text-stone-500 uppercase">
-                    Registered VIP Clients ({clients.length})
+                  <h3 className="mb-2 text-xs font-extrabold tracking-wide text-stone-600 uppercase">
+                    Registered Clients ({clients.length})
                   </h3>
 
                   {clients.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-stone-200 p-6 text-center text-xs text-stone-500">
-                      No clients registered yet. Use the button above to test registering as a VIP
-                      client, then publish a new drop to see instant notifications fire!
+                    <div className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-xs text-stone-500">
+                      No clients registered yet. Shoppers who sign up will appear right here.
                     </div>
                   ) : (
                     <div className="space-y-2.5">
@@ -528,14 +620,12 @@ export function SellerStudioModal({
                         return (
                           <div
                             key={c.id}
-                            className="rounded-2xl border border-stone-200 bg-white p-3.5 text-xs"
+                            className="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 text-xs"
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <p className="font-display text-sm font-bold text-[#111315]">
-                                  {c.fullName}
-                                </p>
-                                <p className="text-[11px] text-stone-500">
+                                <p className="text-sm font-bold text-[#111111]">{c.fullName}</p>
+                                <p className="text-[11px] text-stone-600">
                                   {c.phone}
                                   {c.email ? ` • ${c.email}` : ''}
                                 </p>
@@ -543,11 +633,11 @@ export function SellerStudioModal({
                               {cleanDigits && (
                                 <a
                                   href={`https://wa.me/${cleanDigits}?text=${encodeURIComponent(
-                                    `Hi ${c.fullName}! Fresh items just dropped on ${STORE_CONFIG.brandName}. Check them out here: ${window.location.origin}${window.location.pathname}`
+                                    `Hi ${c.fullName}! Fresh items just dropped on ${STORE_CONFIG.brandName}: ${window.location.origin}${window.location.pathname}`
                                   )}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full bg-[#E8F3EE] px-2.5 py-1 text-[11px] font-bold text-[#0F5132] hover:bg-[#0F5132] hover:text-white"
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#0A0A0A] px-2.5 py-1 text-[11px] font-bold text-[#E2B33C] hover:bg-[#C89D3C] hover:text-[#0A0A0A]"
                                 >
                                   <MessageCircle className="h-3 w-3" />
                                   Alert
@@ -558,16 +648,11 @@ export function SellerStudioModal({
                               {c.preferredCategories.map((cat) => (
                                 <span
                                   key={cat}
-                                  className="rounded-full bg-[#F7F6F3] px-2 py-0.5 text-[10px] font-semibold text-stone-600"
+                                  className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-stone-700 ring-1 ring-stone-200"
                                 >
                                   {CATEGORY_META[cat].label}
                                 </span>
                               ))}
-                              {c.preferredShoeSize && (
-                                <span className="rounded-full bg-[#FBF5E8] px-2 py-0.5 text-[10px] font-semibold text-[#8A671F]">
-                                  Shoes: {c.preferredShoeSize}
-                                </span>
-                              )}
                             </div>
                           </div>
                         );

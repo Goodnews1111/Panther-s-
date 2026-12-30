@@ -37,7 +37,7 @@ export function SellerInfoModal({ open, onClose }: SellerInfoModalProps) {
             initial={{ y: 32, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 32, opacity: 0 }}
-            className="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl"
+            className="relative z-10 w-full max-w-md overflow-hidden rounded-t-3xl bg-white p-6 text-[#111111] shadow-2xl sm:rounded-3xl"
           >
             <button
               onClick={onClose}
