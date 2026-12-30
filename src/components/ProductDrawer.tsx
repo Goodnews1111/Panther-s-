@@ -167,7 +167,7 @@ export function ProductDrawer({
 
             <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               <div className="grid gap-5 md:grid-cols-2">
-                <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#F4F3EF]">
+                <div className="relative aspect-[4/3] max-h-[240px] overflow-hidden rounded-2xl bg-[#F4F3EF] md:aspect-square md:max-h-none">
                   <img
                     src={product.image}
                     alt={product.name}
@@ -326,7 +326,7 @@ export function ProductDrawer({
               )}
             </div>
 
-            <div className="border-t border-stone-200/80 bg-white px-4 py-3 sm:px-6">
+            <div className="pb-safe border-t border-stone-200/80 bg-white px-4 pt-3 sm:px-6 sm:pb-3">
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   onClick={handleAdd}

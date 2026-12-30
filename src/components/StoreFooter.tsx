@@ -62,11 +62,11 @@ function CountUpStat({
 
   return (
     <div ref={ref} className="text-center">
-      <p className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+      <p className="text-xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
         {value.toLocaleString()}
         <span className="text-[#E2B33C]">{suffix}</span>
       </p>
-      <p className="mt-1.5 text-[11px] font-semibold tracking-[0.18em] text-stone-400 uppercase">
+      <p className="mt-1 text-[9px] font-semibold tracking-[0.12em] text-stone-400 uppercase sm:mt-1.5 sm:text-[11px] sm:tracking-[0.18em]">
         {label}
       </p>
     </div>
@@ -170,10 +170,10 @@ export function StoreFooter({
 
       {/* Main Multi-Column Fashion Footer */}
       <footer className="relative overflow-hidden border-t border-white/10 bg-[#060606] text-stone-300">
-        <div className="mx-auto max-w-7xl px-4 pt-14 pb-8 sm:px-6 lg:pt-16">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="mx-auto max-w-7xl px-4 pt-12 pb-24 sm:px-6 md:pb-8 lg:pt-16">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-9 lg:grid-cols-12 lg:gap-10">
             {/* Column 1: Brand Crest, Bio & Socials */}
-            <div className="lg:col-span-4">
+            <div className="col-span-2 lg:col-span-4">
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#060606] ring-1 ring-[#C89D3C]/50">
                   <img
@@ -224,7 +224,7 @@ export function StoreFooter({
             </div>
 
             {/* Column 2: Shop Collections */}
-            <div className="lg:col-span-3">
+            <div className="col-span-1 lg:col-span-3">
               <h3 className="text-[11px] font-bold tracking-[0.2em] text-white uppercase">
                 Collections
               </h3>
@@ -256,7 +256,7 @@ export function StoreFooter({
             </div>
 
             {/* Column 3: Customer Help & Experience */}
-            <div className="lg:col-span-2">
+            <div className="col-span-1 lg:col-span-2">
               <h3 className="text-[11px] font-bold tracking-[0.2em] text-white uppercase">
                 Customer Care
               </h3>
@@ -299,7 +299,7 @@ export function StoreFooter({
             </div>
 
             {/* Column 4: Direct Contact & Guarantees */}
-            <div className="lg:col-span-3">
+            <div className="col-span-2 lg:col-span-3">
               <h3 className="text-[11px] font-bold tracking-[0.2em] text-white uppercase">
                 Direct Order Line
               </h3>
@@ -329,15 +329,15 @@ export function StoreFooter({
             </div>
           </div>
 
-          {/* Oversized Architectural Streetwear Wordmark */}
-          <div className="mt-12 overflow-hidden border-t border-white/10 pt-8 text-center select-none">
-            <p className="font-brand text-5xl font-bold tracking-[0.24em] text-white/[0.06] uppercase sm:text-7xl lg:text-[7.5rem]">
+          {/* Oversized Architectural Streetwear Wordmark (fluid so it never clips on 360px phones) */}
+          <div className="mt-10 overflow-hidden border-t border-white/10 pt-6 text-center select-none sm:mt-12 sm:pt-8">
+            <p className="font-brand text-[clamp(2.25rem,11.5vw,7.5rem)] leading-none font-bold tracking-[0.16em] text-white/[0.06] uppercase sm:tracking-[0.24em]">
               {STORE_CONFIG.brandName}
             </p>
           </div>
 
           {/* Bottom Legal & Discreet Seller Panel Bar */}
-          <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-[11px] text-stone-500 sm:flex-row">
+          <div className="mt-6 flex flex-col items-center justify-between gap-2.5 border-t border-white/10 pt-5 text-center text-[11px] text-stone-500 sm:flex-row sm:text-left">
             <p>
               © {new Date().getFullYear()} {STORE_CONFIG.brandName} — {STORE_CONFIG.brandSubtitle}.
               All rights reserved.

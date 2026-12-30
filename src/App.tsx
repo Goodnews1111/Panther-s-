@@ -197,7 +197,7 @@ function StorefrontContent() {
           opacity: showIntro ? 0.85 : 1,
         }}
         transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-        className="min-h-screen bg-[#08080A] pb-24 text-[#F5F4F0] md:pb-0"
+        className="min-h-screen overflow-x-clip bg-[#08080A] text-[#F5F4F0]"
       >
         <Header
           searchQuery={searchQuery}
@@ -238,7 +238,7 @@ function StorefrontContent() {
         <div
           className={`transition-colors duration-700 ease-out ${CATEGORY_BACKDROPS[activeCategory]}`}
         >
-          <main className="mx-auto max-w-7xl px-3 pt-10 pb-14 sm:px-6 sm:pt-14 sm:pb-18">
+          <main className="mx-auto max-w-7xl px-3.5 pt-8 pb-12 sm:px-6 sm:pt-14 sm:pb-18">
             {!searchQuery.trim() && (
               <motion.div
                 key={`${activeCategory}-${activeSubType ?? 'all'}`}
@@ -290,7 +290,7 @@ function StorefrontContent() {
             ) : (
               <motion.div
                 layout
-                className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
               >
                 <AnimatePresence mode="popLayout">
                   {filteredProducts.map((product) => (
