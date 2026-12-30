@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-import { Search, ShoppingBag, Heart, Share2, X, Bell, Check, UserPlus } from 'lucide-react';
+import { Search, ShoppingBag, Heart, Share2, X, Bell, Check, UserPlus, LogIn } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { useShop } from '../context/ShopContext';
 
@@ -9,7 +9,7 @@ interface HeaderProps {
   onSearchChange: (q: string) => void;
   onOpenCart: () => void;
   onOpenWishlist: () => void;
-  onOpenClientRegister: () => void;
+  onOpenClientAuth: (mode: 'signin' | 'signup') => void;
   onOpenNotifications: () => void;
   onResetHome: () => void;
 }
@@ -29,7 +29,7 @@ export function Header({
   onSearchChange,
   onOpenCart,
   onOpenWishlist,
-  onOpenClientRegister,
+  onOpenClientAuth,
   onOpenNotifications,
   onResetHome,
 }: HeaderProps) {
@@ -196,16 +196,18 @@ export function Header({
             )}
           </button>
 
-          {/* Sign Up beside Bag for customers to register as client — becomes Alerts bell once signed up */}
+          {/* Sign In / Sign Up beside Bag — becomes Alerts bell once logged in */}
           {activeClient ? (
             <button
               onClick={onOpenNotifications}
-              aria-label="New product drop alerts"
-              title={`Drop alerts for ${activeClient.fullName}`}
+              aria-label="Account and drop alerts"
+              title={`Signed in as ${activeClient.fullName}`}
               className="relative inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/55 bg-[#C89D3C]/12 px-2.5 text-xs font-semibold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] sm:px-3.5"
             >
               <Bell className="h-4 w-4" />
-              <span className="hidden sm:inline">Alerts</span>
+              <span className="hidden max-w-[90px] truncate sm:inline">
+                {activeClient.fullName.split(' ')[0]}
+              </span>
               {unreadNotificationsCount > 0 && (
                 <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#E2B33C] px-1 text-[10px] font-extrabold text-[#08080A]">
                   {unreadNotificationsCount}
@@ -213,13 +215,23 @@ export function Header({
               )}
             </button>
           ) : (
-            <button
-              onClick={onOpenClientRegister}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/60 bg-[#C89D3C]/10 px-3 text-[11px] font-bold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] active:scale-95 sm:px-3.5 sm:text-xs"
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              <span>Sign Up</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => onOpenClientAuth('signin')}
+                className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-stone-200 transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C] sm:inline-flex"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sign In</span>
+              </button>
+              <button
+                onClick={() => onOpenClientAuth('signup')}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/60 bg-[#C89D3C]/10 px-2.5 text-[11px] font-bold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] active:scale-95 sm:px-3.5 sm:text-xs"
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                <span className="sm:hidden">Account</span>
+                <span className="hidden sm:inline">Sign Up</span>
+              </button>
+            </div>
           )}
 
           <button

@@ -16,7 +16,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { WishlistDrawer } from './components/WishlistDrawer';
 import { SellerStudioModal } from './components/SellerStudioModal';
 import { SellerInfoModal } from './components/SellerInfoModal';
-import { ClientPortalModal } from './components/ClientPortalModal';
+import { ClientAuthMode, ClientPortalModal } from './components/ClientPortalModal';
 import { NotificationsDrawer } from './components/NotificationsDrawer';
 import { StoreFooter } from './components/StoreFooter';
 import { BottomNav } from './components/BottomNav';
@@ -51,6 +51,7 @@ function StorefrontContent() {
   const [sellerStudioOpen, setSellerStudioOpen] = useState(false);
   const [sellerInfoOpen, setSellerInfoOpen] = useState(false);
   const [clientPortalOpen, setClientPortalOpen] = useState(false);
+  const [clientAuthMode, setClientAuthMode] = useState<ClientAuthMode>('signin');
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   // Shareable item links (?item=...), hidden VIP registration (?vip=join), and seller panel (?seller=admin)
@@ -67,6 +68,7 @@ function StorefrontContent() {
     }
 
     if (params.get(STORE_CONFIG.clientInviteParam) === STORE_CONFIG.clientInviteValue) {
+      setClientAuthMode('signup');
       setClientPortalOpen(true);
     }
 
@@ -204,7 +206,10 @@ function StorefrontContent() {
           onSearchChange={setSearchQuery}
           onOpenCart={() => setCartOpen(true)}
           onOpenWishlist={() => setWishlistOpen(true)}
-          onOpenClientRegister={() => setClientPortalOpen(true)}
+          onOpenClientAuth={(mode) => {
+            setClientAuthMode(mode);
+            setClientPortalOpen(true);
+          }}
           onOpenNotifications={() => setNotificationsOpen(true)}
           onResetHome={handleResetHome}
         />
@@ -370,8 +375,9 @@ function StorefrontContent() {
 
         <ClientPortalModal
           open={clientPortalOpen}
+          initialMode={clientAuthMode}
           onClose={() => setClientPortalOpen(false)}
-          onRegistered={() => setNotificationsOpen(true)}
+          onAuthenticated={() => setNotificationsOpen(true)}
         />
 
         <NotificationsDrawer

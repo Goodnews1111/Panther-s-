@@ -13,11 +13,14 @@ interface RegisterClientInput {
   fullName: string;
   phone: string;
   email?: string;
+  password: string;
   preferredCategories: ProductCategory[];
-  preferredShoeSize?: string;
-  preferredWearSize?: string;
   browserPushEnabled: boolean;
 }
+
+type LoginResult =
+  | { ok: true; member: ClientMember }
+  | { ok: false; error: string };
 
 interface ShopContextValue {
   products: Product[];
@@ -35,6 +38,7 @@ interface ShopContextValue {
   unreadNotificationsCount: number;
   clientNotifications: DropNotification[];
   registerClient: (input: RegisterClientInput) => ClientMember;
+  loginClient: (identifier: string, password: string) => LoginResult;
   signOutClient: () => void;
   updateClientPreferences: (categories: ProductCategory[], browserPushEnabled: boolean) => void;
   markNotificationRead: (notificationId: string) => void;
@@ -102,6 +106,18 @@ function readStorage<T>(key: string, fallback: T): T {
   } catch {
     return fallback;
   }
+}
+
+function normalizePhoneDigits(phone: string): string {
+  return phone.replace(/[^\d]/g, '');
+}
+
+function phonesMatch(a: string, b: string): boolean {
+  const da = normalizePhoneDigits(a);
+  const db = normalizePhoneDigits(b);
+  if (!da || !db) return false;
+  if (da === db) return true;
+  return da.length >= 10 && db.length >= 10 && da.slice(-10) === db.slice(-10);
 }
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
@@ -204,21 +220,24 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const registerClient = useCallback(
     (input: RegisterClientInput) => {
       const normalizedPhone = input.phone.trim();
+      const normalizedEmail = input.email?.trim().toLowerCase();
       const existing = clients.find(
-        (c) => c.phone.replace(/\s+/g, '') === normalizedPhone.replace(/\s+/g, '')
+        (c) =>
+          phonesMatch(c.phone, normalizedPhone) ||
+          (normalizedEmail && c.email?.toLowerCase() === normalizedEmail)
       );
 
       if (existing) {
         const updated: ClientMember = {
           ...existing,
           fullName: input.fullName.trim() || existing.fullName,
+          phone: normalizedPhone || existing.phone,
           email: input.email?.trim() || existing.email,
+          password: input.password || existing.password,
           preferredCategories:
             input.preferredCategories.length > 0
               ? input.preferredCategories
               : existing.preferredCategories,
-          preferredShoeSize: input.preferredShoeSize || existing.preferredShoeSize,
-          preferredWearSize: input.preferredWearSize || existing.preferredWearSize,
           browserPushEnabled: input.browserPushEnabled,
         };
         setClients((prev) => prev.map((c) => (c.id === existing.id ? updated : c)));
@@ -232,27 +251,58 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         fullName: input.fullName.trim(),
         phone: normalizedPhone,
         email: input.email?.trim() || undefined,
+        password: input.password,
         preferredCategories:
           input.preferredCategories.length > 0
             ? input.preferredCategories
             : ['footwear', 'corporate', 'casual', 'trousers', 'boxers'],
-        preferredShoeSize: input.preferredShoeSize || undefined,
-        preferredWearSize: input.preferredWearSize || undefined,
         browserPushEnabled: input.browserPushEnabled,
         registeredAt: new Date().toISOString(),
       };
 
       setClients((prev) => [member, ...prev]);
       setActiveClientId(member.id);
-      showToast(`You're registered as a VIP Client, ${member.fullName}!`);
+      showToast(`Registered — you'll be notified when new items drop.`);
       return member;
+    },
+    [clients, showToast]
+  );
+
+  const loginClient = useCallback(
+    (identifier: string, password: string): LoginResult => {
+      const trimmed = identifier.trim();
+      if (!trimmed) {
+        return { ok: false, error: 'Enter your phone number or email.' };
+      }
+
+      const lower = trimmed.toLowerCase();
+      const matched = clients.find(
+        (c) =>
+          phonesMatch(c.phone, trimmed) ||
+          (c.email && c.email.toLowerCase() === lower)
+      );
+
+      if (!matched) {
+        return {
+          ok: false,
+          error: 'No client account found for that phone or email. Switch to Sign Up to register.',
+        };
+      }
+
+      if (matched.password && matched.password !== password) {
+        return { ok: false, error: 'Incorrect password. Please try again.' };
+      }
+
+      setActiveClientId(matched.id);
+      showToast(`Welcome back, ${matched.fullName}`);
+      return { ok: true, member: matched };
     },
     [clients, showToast]
   );
 
   const signOutClient = useCallback(() => {
     setActiveClientId(null);
-    showToast('Switched back to standard visitor view');
+    showToast('Signed out');
   }, [showToast]);
 
   const updateClientPreferences = useCallback(
@@ -482,6 +532,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         unreadNotificationsCount,
         clientNotifications,
         registerClient,
+        loginClient,
         signOutClient,
         updateClientPreferences,
         markNotificationRead,

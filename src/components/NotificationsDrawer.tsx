@@ -226,7 +226,7 @@ export function NotificationsDrawer({
                     className="flex w-full items-center justify-center gap-2 rounded-full border border-stone-300 py-2.5 text-xs font-bold text-stone-700 transition hover:bg-stone-100"
                   >
                     <LogOut className="h-3.5 w-3.5" />
-                    Switch Back to Visitor View
+                    Sign Out
                   </button>
                 </div>
               )}

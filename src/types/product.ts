@@ -50,9 +50,8 @@ export interface ClientMember {
   fullName: string;
   phone: string;
   email?: string;
+  password?: string;
   preferredCategories: ProductCategory[];
-  preferredShoeSize?: string;
-  preferredWearSize?: string;
   browserPushEnabled: boolean;
   registeredAt: string;
 }
