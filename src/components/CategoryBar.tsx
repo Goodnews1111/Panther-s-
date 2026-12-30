@@ -1,0 +1,145 @@
+import { motion } from 'framer-motion';
+import { RotateCcw } from 'lucide-react';
+import { CategoryFilter, Product, ProductCategory, SortOption } from '../types/product';
+import { CATEGORY_META, CATEGORY_ORDER } from '../data/products';
+
+interface CategoryBarProps {
+  activeCategory: CategoryFilter;
+  onSelectCategory: (cat: CategoryFilter) => void;
+  activeSubType: string | null;
+  onSelectSubType: (subType: string | null) => void;
+  availableSubTypes: string[];
+  sortBy: SortOption;
+  onSortChange: (sort: SortOption) => void;
+  products: Product[];
+  hasActiveFilters: boolean;
+  onResetFilters: () => void;
+}
+
+const SORT_OPTIONS: { id: SortOption; label: string }[] = [
+  { id: 'featured', label: 'Featured' },
+  { id: 'newest', label: 'Newest' },
+  { id: 'price-asc', label: 'Price: Low → High' },
+  { id: 'price-desc', label: 'Price: High → Low' },
+];
+
+export function CategoryBar({
+  activeCategory,
+  onSelectCategory,
+  activeSubType,
+  onSelectSubType,
+  availableSubTypes,
+  sortBy,
+  onSortChange,
+  hasActiveFilters,
+  onResetFilters,
+}: CategoryBarProps) {
+  const isDepartment = activeCategory !== 'all' && activeCategory !== 'featured';
+  const subTypeList = isDepartment
+    ? Array.from(
+        new Set([
+          ...CATEGORY_META[activeCategory as ProductCategory].subTypes,
+          ...availableSubTypes,
+        ])
+      )
+    : [];
+
+  const tabs: { id: CategoryFilter; label: string }[] = [
+    { id: 'all', label: 'All' },
+    ...CATEGORY_ORDER.map((c) => ({ id: c as CategoryFilter, label: CATEGORY_META[c].label })),
+  ];
+
+  return (
+    <div
+      id="catalog-section"
+      className="sticky top-[106px] z-30 mt-14 border-y border-white/10 bg-[#0D0D11]/90 backdrop-blur-xl sm:mt-18 md:top-[63px]"
+    >
+      <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          {/* Animated Department Pills */}
+          <div className="no-scrollbar -mx-3 flex flex-1 items-center gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+            {tabs.map(({ id, label }) => {
+              const isActive = activeCategory === id;
+              return (
+                <button
+                  key={id}
+                  onClick={() => onSelectCategory(id)}
+                  className={`relative shrink-0 rounded-full px-4 py-2 text-xs font-bold tracking-wider uppercase transition ${
+                    isActive ? 'text-[#08080A]' : 'text-stone-400 hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeCategoryPill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                      className="absolute inset-0 rounded-full bg-[#C89D3C]"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden shrink-0 items-center gap-2 sm:flex">
+            {hasActiveFilters && (
+              <button
+                onClick={onResetFilters}
+                className="inline-flex items-center gap-1 rounded-full border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-stone-300 transition hover:border-[#C89D3C] hover:text-[#E2B33C]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
+            )}
+            <select
+              value={sortBy}
+              onChange={(e) => onSortChange(e.target.value as SortOption)}
+              aria-label="Sort products"
+              className="rounded-full border border-white/15 bg-[#16161C] px-3.5 py-1.5 text-xs font-semibold text-stone-200 focus:border-[#C89D3C] focus:outline-none"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id} className="bg-[#141418] text-white">
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Smooth Wear-Type Sub-Pills inside active department */}
+        {subTypeList.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto"
+          >
+            <button
+              onClick={() => onSelectSubType(null)}
+              className={`shrink-0 rounded-full px-3.5 py-1 text-[11px] font-semibold transition ${
+                activeSubType === null
+                  ? 'bg-white text-[#08080A]'
+                  : 'border border-white/15 bg-white/5 text-stone-300 hover:border-white/35 hover:text-white'
+              }`}
+            >
+              All {CATEGORY_META[activeCategory as ProductCategory].label}
+            </button>
+            {subTypeList.map((sub) => (
+              <button
+                key={sub}
+                onClick={() => onSelectSubType(activeSubType === sub ? null : sub)}
+                className={`shrink-0 rounded-full px-3.5 py-1 text-[11px] font-semibold transition ${
+                  activeSubType === sub
+                    ? 'bg-white text-[#08080A]'
+                    : 'border border-white/15 bg-white/5 text-stone-300 hover:border-white/35 hover:text-white'
+                }`}
+              >
+                {sub}
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </div>
+    </div>
+  );
+}
