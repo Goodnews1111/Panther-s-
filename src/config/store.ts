@@ -4,9 +4,9 @@ export const STORE_CONFIG = {
   logoPath: '/images/panther-logo.jpg',
   tagline: 'Footwear, corporate wears, casual fits, trousers & boxers — browse and order directly.',
   // Replace with your client's WhatsApp number (country code + number, no '+' or spaces)
-  whatsappNumber: '2348000000000',
+  whatsappNumber: '2348121490129',
   instagramHandle: '@panther.apparel',
-  phoneDisplay: '+234 800 000 0000',
+  phoneDisplay: '+234 812 149 0129',
   currency: {
     code: 'USD',
     symbol: '$',
