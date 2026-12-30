@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, Check, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
+import { X, Check, Eye, EyeOff, ArrowLeft, KeyRound } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { CATEGORY_META, CATEGORY_ORDER } from '../data/products';
 import { ProductCategory } from '../types/product';
 import { useShop } from '../context/ShopContext';
 
-export type ClientAuthMode = 'signin' | 'signup';
+export type ClientAuthMode = 'signin' | 'signup' | 'forgot';
 
 interface ClientPortalModalProps {
   open: boolean;
@@ -21,7 +21,7 @@ export function ClientPortalModal({
   onClose,
   onAuthenticated,
 }: ClientPortalModalProps) {
-  const { registerClient, loginClient, showToast } = useShop();
+  const { registerClient, loginClient, resetClientPassword } = useShop();
 
   const [mode, setMode] = useState<ClientAuthMode>(initialMode);
   const [showPassword, setShowPassword] = useState(false);
@@ -33,9 +33,11 @@ export function ClientPortalModal({
 
   // Sign Up state
   const [fullName, setFullName] = useState('');
-  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
+  const [confirmSignupPassword, setConfirmSignupPassword] = useState('');
+  const [signupError, setSignupError] = useState<string | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<ProductCategory[]>([
     'footwear',
     'corporate',
@@ -45,10 +47,19 @@ export function ClientPortalModal({
   ]);
   const [enablePush, setEnablePush] = useState(true);
 
+  // Reset Password state
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetPhone, setResetPhone] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [resetError, setResetError] = useState<string | null>(null);
+
   useEffect(() => {
     if (open) {
       setMode(initialMode);
       setLoginError(null);
+      setSignupError(null);
+      setResetError(null);
       setShowPassword(false);
     }
   }, [open, initialMode]);
@@ -75,12 +86,20 @@ export function ClientPortalModal({
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || !phone.trim()) {
-      showToast('Please enter your name and phone number');
+    if (!fullName.trim() || !email.trim() || !phone.trim()) {
+      setSignupError('Full name, email address, and phone number are all required.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setSignupError('Please enter a valid email address.');
       return;
     }
     if (signupPassword.trim().length < 4) {
-      showToast('Please create a password or PIN (at least 4 characters)');
+      setSignupError('Password must be at least 4 characters.');
+      return;
+    }
+    if (signupPassword !== confirmSignupPassword) {
+      setSignupError('Passwords do not match.');
       return;
     }
 
@@ -100,8 +119,8 @@ export function ClientPortalModal({
 
     registerClient({
       fullName,
-      phone,
       email,
+      phone,
       password: signupPassword.trim(),
       preferredCategories:
         selectedCategories.length > 0 ? selectedCategories : [...CATEGORY_ORDER],
@@ -114,12 +133,65 @@ export function ClientPortalModal({
     }
 
     setSignupPassword('');
+    setConfirmSignupPassword('');
+    setSignupError(null);
     onClose();
     onAuthenticated();
   };
 
+  const handleResetPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.trim().length < 4) {
+      setResetError('New password must be at least 4 characters.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setResetError('New passwords do not match.');
+      return;
+    }
+
+    const res = resetClientPassword(resetEmail, resetPhone, newPassword);
+    if (!res.ok) {
+      setResetError(res.error);
+      return;
+    }
+
+    setResetEmail('');
+    setResetPhone('');
+    setNewPassword('');
+    setConfirmNewPassword('');
+    setResetError(null);
+    onClose();
+    onAuthenticated();
+  };
+
+  const switchMode = (next: ClientAuthMode) => {
+    setMode(next);
+    setLoginError(null);
+    setSignupError(null);
+    setResetError(null);
+    setShowPassword(false);
+    if (next === 'forgot' && loginIdentifier.includes('@')) {
+      setResetEmail(loginIdentifier);
+    }
+  };
+
   const inputClass =
     'w-full rounded-xl border border-stone-300 bg-stone-50 px-3.5 py-2.5 text-sm font-medium text-[#111111] placeholder:font-normal placeholder:text-stone-400 transition focus:border-[#0A0A0A] focus:bg-white focus:ring-2 focus:ring-[#C89D3C]/30 focus:outline-none';
+
+  const headerTitle =
+    mode === 'signin'
+      ? 'Client Sign In'
+      : mode === 'signup'
+        ? 'Client Sign Up'
+        : 'Reset Password';
+
+  const headerSubtitle =
+    mode === 'signin'
+      ? 'Sign in to view your drop alerts and preferences'
+      : mode === 'signup'
+        ? 'Register once to get notified whenever new wears drop'
+        : 'Verify your registered email & phone to set a new password';
 
   return (
     <AnimatePresence>
@@ -140,10 +212,10 @@ export function ClientPortalModal({
             transition={{ duration: 0.2 }}
             role="dialog"
             aria-modal="true"
-            aria-label={mode === 'signin' ? 'Client Sign In' : 'Client Sign Up'}
+            aria-label={headerTitle}
             className="relative z-10 flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white text-[#111111] shadow-2xl sm:rounded-3xl"
           >
-            {/* Obsidian Brand Header + Sign In / Sign Up Switcher */}
+            {/* Clean Obsidian Brand Header */}
             <div className="relative bg-[#060606] px-6 py-5 text-white">
               <button
                 onClick={onClose}
@@ -152,6 +224,17 @@ export function ClientPortalModal({
               >
                 <X className="h-4 w-4" />
               </button>
+
+              {mode !== 'signin' && (
+                <button
+                  type="button"
+                  onClick={() => switchMode('signin')}
+                  className="mb-3 inline-flex items-center gap-1 text-[11px] font-semibold text-[#E2B33C] transition hover:underline"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to Sign In
+                </button>
+              )}
 
               <div className="flex items-center gap-3">
                 <div className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[#060606] ring-1 ring-[#C89D3C]/45">
@@ -163,56 +246,19 @@ export function ClientPortalModal({
                 </div>
                 <div>
                   <h2 className="font-brand text-lg font-bold tracking-[0.1em] text-white">
-                    {STORE_CONFIG.brandName} Client Access
+                    {headerTitle}
                   </h2>
-                  <p className="text-[11px] text-stone-400">
-                    {mode === 'signin'
-                      ? 'Welcome back — sign in to check new drop alerts'
-                      : 'Register once to get notified when new items drop'}
-                  </p>
+                  <p className="text-[11px] text-stone-400">{headerSubtitle}</p>
                 </div>
-              </div>
-
-              {/* Clean Segmented Tabs */}
-              <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-white/10 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('signin');
-                    setLoginError(null);
-                  }}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                    mode === 'signin'
-                      ? 'bg-[#C89D3C] text-[#08080A]'
-                      : 'text-stone-300 hover:text-white'
-                  }`}
-                >
-                  <LogIn className="h-3.5 w-3.5" />
-                  Sign In
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('signup');
-                    setLoginError(null);
-                  }}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
-                    mode === 'signup'
-                      ? 'bg-[#C89D3C] text-[#08080A]'
-                      : 'text-stone-300 hover:text-white'
-                  }`}
-                >
-                  <UserPlus className="h-3.5 w-3.5" />
-                  Sign Up
-                </button>
               </div>
             </div>
 
-            {mode === 'signin' ? (
-              <form onSubmit={handleSignIn} className="space-y-4 p-6">
+            {/* SIGN IN VIEW */}
+            {mode === 'signin' && (
+              <form onSubmit={handleSignIn} className="space-y-4 overflow-y-auto p-6">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                    Phone Number or Email *
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                    Email or Phone Number *
                   </label>
                   <input
                     type="text"
@@ -223,15 +269,22 @@ export function ClientPortalModal({
                       setLoginIdentifier(e.target.value);
                       setLoginError(null);
                     }}
-                    placeholder="+234 801 234 5678 or name@email.com"
+                    placeholder="name@email.com or +234 801 234 5678"
                     className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                    Password / PIN *
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label className="block text-xs font-bold text-stone-800">Password *</label>
+                    <button
+                      type="button"
+                      onClick={() => switchMode('forgot')}
+                      className="text-[11px] font-semibold text-[#8D6C22] hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
@@ -241,7 +294,7 @@ export function ClientPortalModal({
                         setLoginPassword(e.target.value);
                         setLoginError(null);
                       }}
-                      placeholder="Enter your password or PIN"
+                      placeholder="Enter your password"
                       className={`${inputClass} pr-10`}
                     />
                     <button
@@ -256,9 +309,9 @@ export function ClientPortalModal({
                 </div>
 
                 {loginError && (
-                  <p className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
                     {loginError}
-                  </p>
+                  </div>
                 )}
 
                 <button
@@ -268,90 +321,124 @@ export function ClientPortalModal({
                   Sign In
                 </button>
 
-                <p className="pt-1 text-center text-xs text-stone-500">
-                  Not registered yet?{' '}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode('signup');
-                      setLoginError(null);
-                    }}
-                    className="font-bold text-[#111111] underline underline-offset-2 hover:text-[#8D6C22]"
-                  >
-                    Create a client account
-                  </button>
-                </p>
+                <div className="border-t border-stone-200 pt-4 text-center">
+                  <p className="text-xs text-stone-500">
+                    Not a registered client yet?{' '}
+                    <button
+                      type="button"
+                      onClick={() => switchMode('signup')}
+                      className="font-bold text-[#111111] underline underline-offset-2 transition hover:text-[#8D6C22]"
+                    >
+                      Sign Up
+                    </button>
+                  </p>
+                </div>
               </form>
-            ) : (
+            )}
+
+            {/* SIGN UP VIEW */}
+            {mode === 'signup' && (
               <form onSubmit={handleSignUp} className="flex-1 space-y-3.5 overflow-y-auto p-6">
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
                     Full Name *
                   </label>
                   <input
                     type="text"
                     required
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      setSignupError(null);
+                    }}
                     placeholder="Enter your full name"
                     className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                    WhatsApp / Phone Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+234 801 234 5678"
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                    Email (Optional)
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                    Email Address *
                   </label>
                   <input
                     type="email"
+                    required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setSignupError(null);
+                    }}
                     placeholder="name@example.com"
                     className={inputClass}
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold text-stone-700">
-                    Create Password / PIN *
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                    WhatsApp / Phone Number *
                   </label>
-                  <div className="relative">
+                  <input
+                    type="tel"
+                    required
+                    value={phone}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      setSignupError(null);
+                    }}
+                    placeholder="+234 801 234 5678"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                      Password *
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        required
+                        minLength={4}
+                        value={signupPassword}
+                        onChange={(e) => {
+                          setSignupPassword(e.target.value);
+                          setSignupError(null);
+                        }}
+                        placeholder="Min 4 chars"
+                        className={`${inputClass} pr-9`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        className="absolute top-1/2 right-2.5 -translate-y-1/2 text-stone-500 hover:text-[#111111]"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                      Confirm Password *
+                    </label>
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
                       minLength={4}
-                      value={signupPassword}
-                      onChange={(e) => setSignupPassword(e.target.value)}
-                      placeholder="At least 4 characters (used to sign back in)"
-                      className={`${inputClass} pr-10`}
+                      value={confirmSignupPassword}
+                      onChange={(e) => {
+                        setConfirmSignupPassword(e.target.value);
+                        setSignupError(null);
+                      }}
+                      placeholder="Repeat password"
+                      className={inputClass}
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-500 hover:text-[#111111]"
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-xs font-bold text-stone-700">
+                  <label className="mb-2 block text-xs font-bold text-stone-800">
                     Notify me when new items drop in:
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -388,6 +475,12 @@ export function ClientPortalModal({
                   </span>
                 </label>
 
+                {signupError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+                    {signupError}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   className="w-full rounded-full bg-[#0A0A0A] py-3 text-sm font-bold text-white transition hover:bg-[#C89D3C] hover:text-[#0A0A0A]"
@@ -396,15 +489,115 @@ export function ClientPortalModal({
                 </button>
 
                 <p className="pt-1 text-center text-xs text-stone-500">
-                  Already registered?{' '}
+                  Already a registered client?{' '}
                   <button
                     type="button"
-                    onClick={() => setMode('signin')}
+                    onClick={() => switchMode('signin')}
                     className="font-bold text-[#111111] underline underline-offset-2 hover:text-[#8D6C22]"
                   >
                     Sign In
                   </button>
                 </p>
+              </form>
+            )}
+
+            {/* FORGOT / RESET PASSWORD VIEW */}
+            {mode === 'forgot' && (
+              <form onSubmit={handleResetPassword} className="space-y-3.5 overflow-y-auto p-6">
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                    Registered Email Address *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    autoFocus
+                    value={resetEmail}
+                    onChange={(e) => {
+                      setResetEmail(e.target.value);
+                      setResetError(null);
+                    }}
+                    placeholder="name@example.com"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                    Registered Phone Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={resetPhone}
+                    onChange={(e) => {
+                      setResetPhone(e.target.value);
+                      setResetError(null);
+                    }}
+                    placeholder="+234 801 234 5678"
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                    New Password *
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={4}
+                      value={newPassword}
+                      onChange={(e) => {
+                        setNewPassword(e.target.value);
+                        setResetError(null);
+                      }}
+                      placeholder="Enter new password (min 4 chars)"
+                      className={`${inputClass} pr-10`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute top-1/2 right-3 -translate-y-1/2 text-stone-500 hover:text-[#111111]"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold text-stone-800">
+                    Confirm New Password *
+                  </label>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={4}
+                    value={confirmNewPassword}
+                    onChange={(e) => {
+                      setConfirmNewPassword(e.target.value);
+                      setResetError(null);
+                    }}
+                    placeholder="Repeat new password"
+                    className={inputClass}
+                  />
+                </div>
+
+                {resetError && (
+                  <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+                    {resetError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[#0A0A0A] py-3 text-sm font-bold text-white transition hover:bg-[#C89D3C] hover:text-[#0A0A0A]"
+                >
+                  <KeyRound className="h-4 w-4" />
+                  Reset Password &amp; Sign In
+                </button>
               </form>
             )}
           </motion.div>

@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'framer-motion';
-import { Search, ShoppingBag, Heart, Share2, X, Bell, Check, UserPlus, LogIn } from 'lucide-react';
+import { Search, ShoppingBag, Heart, Share2, X, Bell, Check, LogIn } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
 import { useShop } from '../context/ShopContext';
 
@@ -196,7 +196,7 @@ export function Header({
             )}
           </button>
 
-          {/* Sign In / Sign Up beside Bag — becomes Alerts bell once logged in */}
+          {/* Single Sign In button beside Bag — becomes Client Alerts button once signed in */}
           {activeClient ? (
             <button
               onClick={onOpenNotifications}
@@ -215,23 +215,13 @@ export function Header({
               )}
             </button>
           ) : (
-            <div className="flex items-center gap-1.5">
-              <button
-                onClick={() => onOpenClientAuth('signin')}
-                className="hidden h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-xs font-semibold text-stone-200 transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C] sm:inline-flex"
-              >
-                <LogIn className="h-3.5 w-3.5" />
-                <span>Sign In</span>
-              </button>
-              <button
-                onClick={() => onOpenClientAuth('signup')}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/60 bg-[#C89D3C]/10 px-2.5 text-[11px] font-bold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] active:scale-95 sm:px-3.5 sm:text-xs"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                <span className="sm:hidden">Account</span>
-                <span className="hidden sm:inline">Sign Up</span>
-              </button>
-            </div>
+            <button
+              onClick={() => onOpenClientAuth('signin')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C89D3C]/60 bg-[#C89D3C]/10 px-3 text-[11px] font-bold text-[#E2B33C] transition hover:bg-[#C89D3C] hover:text-[#08080A] active:scale-95 sm:px-3.5 sm:text-xs"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>Sign In</span>
+            </button>
           )}
 
           <button

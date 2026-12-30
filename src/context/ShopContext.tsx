@@ -12,7 +12,7 @@ import {
 interface RegisterClientInput {
   fullName: string;
   phone: string;
-  email?: string;
+  email: string;
   password: string;
   preferredCategories: ProductCategory[];
   browserPushEnabled: boolean;
@@ -20,6 +20,10 @@ interface RegisterClientInput {
 
 type LoginResult =
   | { ok: true; member: ClientMember }
+  | { ok: false; error: string };
+
+type ActionResult =
+  | { ok: true }
   | { ok: false; error: string };
 
 interface ShopContextValue {
@@ -39,6 +43,8 @@ interface ShopContextValue {
   clientNotifications: DropNotification[];
   registerClient: (input: RegisterClientInput) => ClientMember;
   loginClient: (identifier: string, password: string) => LoginResult;
+  resetClientPassword: (email: string, phone: string, newPassword: string) => ActionResult;
+  changeClientPassword: (currentPassword: string, newPassword: string) => ActionResult;
   signOutClient: () => void;
   updateClientPreferences: (categories: ProductCategory[], browserPushEnabled: boolean) => void;
   markNotificationRead: (notificationId: string) => void;
@@ -220,11 +226,11 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const registerClient = useCallback(
     (input: RegisterClientInput) => {
       const normalizedPhone = input.phone.trim();
-      const normalizedEmail = input.email?.trim().toLowerCase();
+      const normalizedEmail = input.email.trim().toLowerCase();
       const existing = clients.find(
         (c) =>
           phonesMatch(c.phone, normalizedPhone) ||
-          (normalizedEmail && c.email?.toLowerCase() === normalizedEmail)
+          c.email?.toLowerCase() === normalizedEmail
       );
 
       if (existing) {
@@ -232,7 +238,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
           ...existing,
           fullName: input.fullName.trim() || existing.fullName,
           phone: normalizedPhone || existing.phone,
-          email: input.email?.trim() || existing.email,
+          email: input.email.trim(),
           password: input.password || existing.password,
           preferredCategories:
             input.preferredCategories.length > 0
@@ -250,7 +256,7 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         id: `client-${Date.now()}`,
         fullName: input.fullName.trim(),
         phone: normalizedPhone,
-        email: input.email?.trim() || undefined,
+        email: input.email.trim(),
         password: input.password,
         preferredCategories:
           input.preferredCategories.length > 0
@@ -298,6 +304,59 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       return { ok: true, member: matched };
     },
     [clients, showToast]
+  );
+
+  const resetClientPassword = useCallback(
+    (email: string, phone: string, newPassword: string): ActionResult => {
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanPhone = phone.trim();
+      if (!cleanEmail || !cleanPhone) {
+        return { ok: false, error: 'Enter both your registered email and phone number.' };
+      }
+      if (newPassword.trim().length < 4) {
+        return { ok: false, error: 'New password must be at least 4 characters.' };
+      }
+
+      const matched = clients.find(
+        (c) => c.email?.toLowerCase() === cleanEmail && phonesMatch(c.phone, cleanPhone)
+      );
+
+      if (!matched) {
+        return {
+          ok: false,
+          error: 'No client account matches that email and phone number combination.',
+        };
+      }
+
+      setClients((prev) =>
+        prev.map((c) => (c.id === matched.id ? { ...c, password: newPassword.trim() } : c))
+      );
+      setActiveClientId(matched.id);
+      showToast('Password reset successfully — you are now signed in');
+      return { ok: true };
+    },
+    [clients, showToast]
+  );
+
+  const changeClientPassword = useCallback(
+    (currentPassword: string, newPassword: string): ActionResult => {
+      if (!activeClient) {
+        return { ok: false, error: 'You must be signed in to change your password.' };
+      }
+      if (activeClient.password && activeClient.password !== currentPassword) {
+        return { ok: false, error: 'Current password is incorrect.' };
+      }
+      if (newPassword.trim().length < 4) {
+        return { ok: false, error: 'New password must be at least 4 characters.' };
+      }
+
+      setClients((prev) =>
+        prev.map((c) => (c.id === activeClient.id ? { ...c, password: newPassword.trim() } : c))
+      );
+      showToast('Password updated successfully');
+      return { ok: true };
+    },
+    [activeClient, showToast]
   );
 
   const signOutClient = useCallback(() => {
@@ -533,6 +592,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         clientNotifications,
         registerClient,
         loginClient,
+        resetClientPassword,
+        changeClientPassword,
         signOutClient,
         updateClientPreferences,
         markNotificationRead,

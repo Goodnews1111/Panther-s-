@@ -49,7 +49,7 @@ export interface ClientMember {
   id: string;
   fullName: string;
   phone: string;
-  email?: string;
+  email: string;
   password?: string;
   preferredCategories: ProductCategory[];
   browserPushEnabled: boolean;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, Check, ArrowUpRight, LogOut, Bell } from 'lucide-react';
+import { X, Check, ArrowUpRight, LogOut, Bell, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { CATEGORY_META, CATEGORY_ORDER } from '../data/products';
 import { Product, ProductCategory } from '../types/product';
 import { useShop } from '../context/ShopContext';
@@ -25,10 +25,18 @@ export function NotificationsDrawer({
     markNotificationRead,
     markAllNotificationsRead,
     updateClientPreferences,
+    changeClientPassword,
     signOutClient,
   } = useShop();
 
   const [tab, setTab] = useState<'drops' | 'settings'>('drops');
+  const [showChangePw, setShowChangePw] = useState(false);
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [showPwText, setShowPwText] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwSuccess, setPwSuccess] = useState(false);
 
   if (!activeClient) return null;
 
@@ -51,6 +59,39 @@ export function NotificationsDrawer({
       onSelectProduct(found);
     }
   };
+
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError(null);
+    setPwSuccess(false);
+
+    if (newPw.trim().length < 4) {
+      setPwError('New password must be at least 4 characters.');
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwError('New passwords do not match.');
+      return;
+    }
+
+    const res = changeClientPassword(currentPw, newPw);
+    if (!res.ok) {
+      setPwError(res.error);
+      return;
+    }
+
+    setCurrentPw('');
+    setNewPw('');
+    setConfirmPw('');
+    setPwSuccess(true);
+    window.setTimeout(() => {
+      setPwSuccess(false);
+      setShowChangePw(false);
+    }, 1400);
+  };
+
+  const pwInputClass =
+    'w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-[#111111] placeholder:font-normal placeholder:text-stone-400 focus:border-[#0A0A0A] focus:outline-none';
 
   return (
     <AnimatePresence>
@@ -107,7 +148,7 @@ export function NotificationsDrawer({
                       : 'text-stone-300 hover:text-white'
                   }`}
                 >
-                  Preferences
+                  Account &amp; Settings
                 </button>
               </div>
             </div>
@@ -187,10 +228,8 @@ export function NotificationsDrawer({
                 <div className="space-y-5">
                   <div className="rounded-2xl border border-stone-200 bg-[#F6F5F2] p-4 text-xs">
                     <p className="font-bold text-[#111111]">Your Details</p>
-                    <p className="mt-1 text-stone-600">Phone: {activeClient.phone}</p>
-                    {activeClient.email && (
-                      <p className="text-stone-600">Email: {activeClient.email}</p>
-                    )}
+                    <p className="mt-1 text-stone-600">Email: {activeClient.email}</p>
+                    <p className="mt-0.5 text-stone-600">Phone: {activeClient.phone}</p>
                   </div>
 
                   <div>
@@ -216,6 +255,99 @@ export function NotificationsDrawer({
                         );
                       })}
                     </div>
+                  </div>
+
+                  {/* Change Password Section */}
+                  <div className="rounded-2xl border border-stone-200 bg-[#F6F5F2] p-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowChangePw((v) => !v);
+                        setPwError(null);
+                        setPwSuccess(false);
+                      }}
+                      className="flex w-full items-center justify-between text-xs font-bold text-[#111111]"
+                    >
+                      <span className="inline-flex items-center gap-1.5">
+                        <KeyRound className="h-3.5 w-3.5 text-[#8D6C22]" />
+                        Change Password
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#8D6C22]">
+                        {showChangePw ? 'Close' : 'Update'}
+                      </span>
+                    </button>
+
+                    {showChangePw && (
+                      <form onSubmit={handleChangePassword} className="mt-3.5 space-y-2.5">
+                        <div className="relative">
+                          <input
+                            type={showPwText ? 'text' : 'password'}
+                            required
+                            value={currentPw}
+                            onChange={(e) => {
+                              setCurrentPw(e.target.value);
+                              setPwError(null);
+                            }}
+                            placeholder="Current password"
+                            className={`${pwInputClass} pr-9`}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPwText((v) => !v)}
+                            aria-label={showPwText ? 'Hide passwords' : 'Show passwords'}
+                            className="absolute top-1/2 right-2.5 -translate-y-1/2 text-stone-500 hover:text-[#111111]"
+                          >
+                            {showPwText ? (
+                              <EyeOff className="h-3.5 w-3.5" />
+                            ) : (
+                              <Eye className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+
+                        <input
+                          type={showPwText ? 'text' : 'password'}
+                          required
+                          minLength={4}
+                          value={newPw}
+                          onChange={(e) => {
+                            setNewPw(e.target.value);
+                            setPwError(null);
+                          }}
+                          placeholder="New password (min 4 chars)"
+                          className={pwInputClass}
+                        />
+
+                        <input
+                          type={showPwText ? 'text' : 'password'}
+                          required
+                          minLength={4}
+                          value={confirmPw}
+                          onChange={(e) => {
+                            setConfirmPw(e.target.value);
+                            setPwError(null);
+                          }}
+                          placeholder="Confirm new password"
+                          className={pwInputClass}
+                        />
+
+                        {pwError && (
+                          <p className="text-[11px] font-semibold text-red-600">{pwError}</p>
+                        )}
+                        {pwSuccess && (
+                          <p className="text-[11px] font-semibold text-emerald-700">
+                            Password changed successfully!
+                          </p>
+                        )}
+
+                        <button
+                          type="submit"
+                          className="w-full rounded-full bg-[#0A0A0A] py-2 text-xs font-bold text-white transition hover:bg-[#C89D3C] hover:text-[#0A0A0A]"
+                        >
+                          Save New Password
+                        </button>
+                      </form>
+                    )}
                   </div>
 
                   <button
