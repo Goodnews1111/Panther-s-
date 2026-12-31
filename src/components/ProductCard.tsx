@@ -6,13 +6,14 @@ import { useShop } from '../context/ShopContext';
 interface ProductCardProps {
   product: Product;
   onSelect: (product: Product, preferredColorIndex?: number) => void;
+  onRequireAuth: () => void;
 }
 
 /**
  * Interactive image-only tile on dark gallery backdrop.
  * Price, sizes & colors are revealed only after clicking the image (ProductDrawer).
  */
-export function ProductCard({ product, onSelect }: ProductCardProps) {
+export function ProductCard({ product, onSelect, onRequireAuth }: ProductCardProps) {
   const { isWishlisted, toggleWishlist } = useShop();
   const wishlisted = isWishlisted(product.id);
 
@@ -51,7 +52,8 @@ export function ProductCard({ product, onSelect }: ProductCardProps) {
         whileTap={{ scale: 0.8 }}
         onClick={(e) => {
           e.stopPropagation();
-          toggleWishlist(product.id);
+          const saved = toggleWishlist(product.id);
+          if (!saved) onRequireAuth();
         }}
         aria-label={wishlisted ? 'Remove from saved' : 'Save item'}
         className={`absolute top-2 right-2 flex h-7 w-7 items-center justify-center rounded-full backdrop-blur-xs transition sm:top-3 sm:right-3 sm:h-8 sm:w-8 ${

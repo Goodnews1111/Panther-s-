@@ -54,7 +54,7 @@ interface ShopContextValue {
   updateQuantity: (key: string, delta: number) => void;
   removeFromCart: (key: string) => void;
   clearCart: () => void;
-  toggleWishlist: (productId: string) => void;
+  toggleWishlist: (productId: string) => boolean;
   isWishlisted: (productId: string) => boolean;
   markViewed: (productId: string) => void;
   showToast: (msg: string) => void;
@@ -131,9 +131,11 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     readStorage<Product[]>(STORAGE_KEYS.CUSTOM_PRODUCTS, [])
   );
   const [cart, setCart] = useState<CartItem[]>(() => readStorage<CartItem[]>(STORAGE_KEYS.CART, []));
-  const [wishlist, setWishlist] = useState<string[]>(() =>
-    readStorage<string[]>(STORAGE_KEYS.WISHLIST, [])
-  );
+  const [wishlistsByClient, setWishlistsByClient] = useState<Record<string, string[]>>(() => {
+    const raw = readStorage<Record<string, string[]> | string[]>(STORAGE_KEYS.WISHLIST, {});
+    // Cleanly ignore legacy unauthenticated array format so visitors never inherit saved items
+    return Array.isArray(raw) ? {} : raw;
+  });
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>(() =>
     readStorage<string[]>(STORAGE_KEYS.VIEWED, [])
   );
@@ -156,6 +158,12 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     [clients, activeClientId]
   );
 
+  // Watchlist belongs strictly to the signed-in registered client (always empty for visitors)
+  const wishlist = useMemo(
+    () => (activeClient ? wishlistsByClient[activeClient.id] ?? [] : []),
+    [activeClient, wishlistsByClient]
+  );
+
   // Sync to localStorage
   useEffect(() => {
     try {
@@ -167,11 +175,11 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEYS.WISHLIST, JSON.stringify(wishlist));
+      localStorage.setItem(STORAGE_KEYS.WISHLIST, JSON.stringify(wishlistsByClient));
     } catch {
       /* ignore */
     }
-  }, [wishlist]);
+  }, [wishlistsByClient]);
 
   useEffect(() => {
     try {
@@ -467,19 +475,32 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toggleWishlist = useCallback(
-    (productId: string) => {
-      setWishlist((prev) => {
-        const exists = prev.includes(productId);
-        showToast(exists ? 'Removed from saved items' : 'Saved to wishlist');
-        return exists ? prev.filter((id) => id !== productId) : [productId, ...prev];
+    (productId: string): boolean => {
+      if (!activeClient) {
+        showToast('Sign in as a registered client to save items to your watchlist');
+        return false;
+      }
+
+      const clientId = activeClient.id;
+      setWishlistsByClient((prev) => {
+        const current = prev[clientId] ?? [];
+        const exists = current.includes(productId);
+        showToast(exists ? 'Removed from your watchlist' : 'Saved to your watchlist');
+        return {
+          ...prev,
+          [clientId]: exists
+            ? current.filter((id) => id !== productId)
+            : [productId, ...current],
+        };
       });
+      return true;
     },
-    [showToast]
+    [activeClient, showToast]
   );
 
   const isWishlisted = useCallback(
-    (productId: string) => wishlist.includes(productId),
-    [wishlist]
+    (productId: string) => Boolean(activeClient) && wishlist.includes(productId),
+    [activeClient, wishlist]
   );
 
   const markViewed = useCallback((productId: string) => {

@@ -185,11 +185,14 @@ export function Header({
 
           <button
             onClick={onOpenWishlist}
-            aria-label="Saved items"
-            className="relative hidden h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-stone-200 transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C] md:inline-flex"
+            aria-label="Watchlist"
+            title={activeClient ? 'Your watchlist' : 'Sign in to use watchlist'}
+            className={`relative h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/5 text-stone-200 transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C] ${
+              activeClient ? 'inline-flex' : 'hidden md:inline-flex'
+            }`}
           >
             <Heart className="h-4 w-4" />
-            {wishlist.length > 0 && (
+            {activeClient && wishlist.length > 0 && (
               <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C89D3C] px-1 text-[10px] font-bold text-[#08080A]">
                 {wishlist.length}
               </span>

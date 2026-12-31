@@ -22,6 +22,7 @@ interface ProductDrawerProps {
   onClose: () => void;
   onSelectRelated: (product: Product) => void;
   onOpenCart: () => void;
+  onRequireAuth: () => void;
 }
 
 export function ProductDrawer({
@@ -30,6 +31,7 @@ export function ProductDrawer({
   onClose,
   onSelectRelated,
   onOpenCart,
+  onRequireAuth,
 }: ProductDrawerProps) {
   const { products, addToCart, isWishlisted, toggleWishlist, showToast } = useShop();
   const [selectedColorIdx, setSelectedColorIdx] = useState(initialColorIndex);
@@ -143,8 +145,11 @@ export function ProductDrawer({
                   <Share2 className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => toggleWishlist(product.id)}
-                  aria-label="Toggle wishlist"
+                  onClick={() => {
+                    const saved = toggleWishlist(product.id);
+                    if (!saved) onRequireAuth();
+                  }}
+                  aria-label="Toggle watchlist"
                   className={`flex h-8 w-8 items-center justify-center rounded-full transition ${
                     isWishlisted(product.id)
                       ? 'bg-[#0A0A0A] text-[#E2B33C]'

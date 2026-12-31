@@ -314,6 +314,10 @@ function StorefrontContent() {
                       key={product.id}
                       product={product}
                       onSelect={(p, colorIdx) => handleOpenProduct(p, colorIdx)}
+                      onRequireAuth={() => {
+                        setClientAuthMode('signin');
+                        setClientPortalOpen(true);
+                      }}
                     />
                   ))}
                 </AnimatePresence>
@@ -377,6 +381,10 @@ function StorefrontContent() {
           onClose={() => setSelectedProduct(null)}
           onSelectRelated={(p) => handleOpenProduct(p)}
           onOpenCart={() => setCartOpen(true)}
+          onRequireAuth={() => {
+            setClientAuthMode('signin');
+            setClientPortalOpen(true);
+          }}
         />
 
         <CartDrawer open={cartOpen} onClose={() => setCartOpen(false)} />
@@ -385,6 +393,10 @@ function StorefrontContent() {
           open={wishlistOpen}
           onClose={() => setWishlistOpen(false)}
           onSelectProduct={(p) => handleOpenProduct(p)}
+          onOpenClientAuth={() => {
+            setClientAuthMode('signin');
+            setClientPortalOpen(true);
+          }}
         />
 
         <ClientPortalModal
