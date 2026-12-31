@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Clock, SearchX } from 'lucide-react';
 import { ShopProvider, useShop } from './context/ShopContext';
@@ -6,6 +6,7 @@ import { CategoryFilter, Product, ProductCategory, SortOption } from './types/pr
 import { STORE_CONFIG } from './config/store';
 import { CATEGORY_META } from './data/products';
 import { PantherIntro } from './components/PantherIntro';
+import { WelcomeDropBanner } from './components/WelcomeDropBanner';
 import { SectionHeading } from './components/SectionHeading';
 import { Header } from './components/Header';
 import { HeroDealsStrip } from './components/HeroDealsStrip';
@@ -37,6 +38,7 @@ function StorefrontContent() {
 
   const [introKey, setIntroKey] = useState(0);
   const [showIntro, setShowIntro] = useState(true);
+  const [showWelcomeDrop, setShowWelcomeDrop] = useState(false);
 
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [activeSubType, setActiveSubType] = useState<string | null>(null);
@@ -77,8 +79,15 @@ function StorefrontContent() {
     }
   }, [products, markViewed]);
 
+  const handleIntroComplete = useCallback(() => {
+    setShowIntro(false);
+    // Drop the top-arrow welcome box immediately as the main page opens
+    window.setTimeout(() => setShowWelcomeDrop(true), 120);
+  }, []);
+
   const handleReplayIntro = () => {
     window.scrollTo({ top: 0 });
+    setShowWelcomeDrop(false);
     setIntroKey((k) => k + 1);
     setShowIntro(true);
   };
@@ -190,8 +199,13 @@ function StorefrontContent() {
   return (
     <>
       {showIntro && (
-        <PantherIntro key={introKey} onComplete={() => setShowIntro(false)} />
+        <PantherIntro key={introKey} onComplete={handleIntroComplete} />
       )}
+
+      <WelcomeDropBanner
+        visible={showWelcomeDrop}
+        onDismiss={() => setShowWelcomeDrop(false)}
+      />
 
       <motion.div
         animate={{

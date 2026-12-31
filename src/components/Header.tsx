@@ -120,7 +120,7 @@ export function Header({
             value={searchQuery}
             onFocus={() => setSearchFocused(true)}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search footwear, corporate wears, trousers, boxers..."
+            placeholder="Search products..."
             className="w-full rounded-full border border-white/12 bg-white/7 py-2 pr-9 pl-10 text-sm text-white placeholder:text-stone-400 transition focus:border-[#C89D3C] focus:bg-[#141418] focus:outline-none"
           />
           {searchQuery && (
@@ -256,7 +256,7 @@ export function Header({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Search footwear, corporate wears, boxers..."
+                  placeholder="Search products..."
                   className="w-full rounded-full border border-white/15 bg-white/8 py-2 pr-9 pl-10 text-sm text-white placeholder:text-stone-400 focus:border-[#C89D3C] focus:bg-[#14141A] focus:outline-none"
                 />
                 {searchQuery && (
