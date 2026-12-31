@@ -15,10 +15,10 @@ export const STORE_CONFIG = {
   freeDeliveryThreshold: 80,
   deliveryNote: 'Direct WhatsApp ordering • Fast nationwide dispatch',
   hero: {
-    label: 'PANTHER COLLECTION',
-    title: 'Footwear, Corporate & Everyday Wears',
+    label: 'PANTHER HOUSE',
+    title: 'Dressed To Stand Out',
     subtitle:
-      'Explore available footwear, corporate fits, casual wears, trousers, and boxer packs. Pick your size and order straight via WhatsApp.',
+      'Sharp silhouettes built for every room—from suede loafers and crisp sneakers to boardroom tailoring and daily essentials.',
   },
   clientInviteParam: 'vip',
   clientInviteValue: 'join',
