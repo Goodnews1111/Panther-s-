@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
+import { Volume2, VolumeX, X } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
+import { pantherSoundtrack } from '../utils/soundtrack';
 
 interface WelcomeDropBannerProps {
   /** Triggered as soon as the main page is revealed */
@@ -19,6 +20,30 @@ const AUTO_DISMISS_MS = 7000;
  */
 export function WelcomeDropBanner({ visible, onDismiss }: WelcomeDropBannerProps) {
   const [paused, setPaused] = useState(false);
+  const [soundState, setSoundState] = useState({ playing: false, muted: false, blocked: false });
+
+  useEffect(() => {
+    const unsub = pantherSoundtrack.subscribe(setSoundState);
+    return unsub;
+  }, []);
+
+  // Trigger golden drop chime when the welcome box appears, and unlock audio on first tap if browser blocked autoplay
+  useEffect(() => {
+    if (!visible) return;
+    pantherSoundtrack.playWelcomeDropCue();
+
+    const unlock = () => {
+      pantherSoundtrack.unlockFromGesture();
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('click', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('click', unlock);
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (!visible || paused) return;
@@ -141,9 +166,56 @@ export function WelcomeDropBanner({ visible, onDismiss }: WelcomeDropBannerProps
                 </motion.div>
 
                 <div className="min-w-0 flex-1 pr-6">
-                  <p className="font-brand text-[10px] font-semibold tracking-[0.22em] text-[#E2B33C] uppercase sm:text-[11px]">
-                    Panther Fashion &amp; Apparel
-                  </p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-brand text-[10px] font-semibold tracking-[0.22em] text-[#E2B33C] uppercase sm:text-[11px]">
+                      Panther Fashion &amp; Apparel
+                    </p>
+                    {/* Live Mini Audio Control / Equalizer Pill */}
+                    <button
+                      type="button"
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        pantherSoundtrack.toggleMute();
+                      }}
+                      aria-label={soundState.muted || soundState.blocked ? 'Enable soundtrack' : 'Mute soundtrack'}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#C89D3C]/40 bg-[#C89D3C]/12 px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#E2B33C] uppercase transition hover:bg-[#C89D3C] hover:text-[#08080A]"
+                    >
+                      {soundState.blocked ? (
+                        <>
+                          <VolumeX className="h-2.5 w-2.5" />
+                          <span>Play Beat</span>
+                        </>
+                      ) : soundState.muted ? (
+                        <>
+                          <VolumeX className="h-2.5 w-2.5" />
+                          <span>Muted</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-2.5 w-2.5" />
+                          <span className="flex items-end gap-[2px] h-2.5">
+                            <motion.span
+                              animate={{ height: ['35%', '100%', '45%'] }}
+                              transition={{ repeat: Infinity, duration: 0.55 }}
+                              className="w-[2px] rounded-full bg-current"
+                            />
+                            <motion.span
+                              animate={{ height: ['90%', '30%', '85%'] }}
+                              transition={{ repeat: Infinity, duration: 0.45 }}
+                              className="w-[2px] rounded-full bg-current"
+                            />
+                            <motion.span
+                              animate={{ height: ['50%', '95%', '35%'] }}
+                              transition={{ repeat: Infinity, duration: 0.6 }}
+                              className="w-[2px] rounded-full bg-current"
+                            />
+                          </span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                   <motion.p
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}

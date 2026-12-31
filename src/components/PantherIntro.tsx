@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { Volume2, VolumeX } from 'lucide-react';
 import { STORE_CONFIG } from '../config/store';
+import { pantherSoundtrack } from '../utils/soundtrack';
 
 interface PantherIntroProps {
   onComplete: () => void;
@@ -10,12 +12,38 @@ type IntroPhase = 'enter' | 'split-charge' | 'book-open' | 'done';
 
 export function PantherIntro({ onComplete }: PantherIntroProps) {
   const [phase, setPhase] = useState<IntroPhase>('enter');
+  const [soundState, setSoundState] = useState({ playing: false, muted: false, blocked: false });
+
+  useEffect(() => {
+    const unsub = pantherSoundtrack.subscribe(setSoundState);
+    pantherSoundtrack.start(false);
+
+    // Unlock soundtrack synchronously on the very first click/tap/touch/key anywhere (iOS Safari + Android + Desktop)
+    const unlock = () => {
+      pantherSoundtrack.unlockFromGesture();
+    };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('click', unlock);
+    window.addEventListener('keydown', unlock);
+
+    return () => {
+      unsub();
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('click', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
 
     const t1 = window.setTimeout(() => setPhase('split-charge'), 1200);
-    const t2 = window.setTimeout(() => setPhase('book-open'), 1850);
+    const t2 = window.setTimeout(() => {
+      setPhase('book-open');
+      pantherSoundtrack.playMaskSplitCue();
+    }, 1850);
     const t3 = window.setTimeout(() => {
       setPhase('done');
       document.body.style.overflow = '';
@@ -183,16 +211,55 @@ export function PantherIntro({ onComplete }: PantherIntroProps) {
       />
 
       {!isOpening && (
-        <motion.button
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.7 }}
-          whileHover={{ opacity: 1 }}
-          transition={{ delay: 0.35 }}
-          onClick={handleSkip}
-          className="fixed right-4 bottom-6 z-30 rounded-full border border-white/15 bg-white/8 px-4 py-1.5 text-[11px] font-medium tracking-[0.16em] text-stone-300 uppercase backdrop-blur-xs transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C]"
-        >
-          Skip
-        </motion.button>
+        <>
+          {/* Live Sound / Tap-for-Sound Pill during intro */}
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              scale: soundState.blocked ? [1, 1.06, 1] : 1,
+            }}
+            transition={
+              soundState.blocked
+                ? { scale: { repeat: Infinity, duration: 1.2 }, opacity: { delay: 0.1 } }
+                : { delay: 0.2 }
+            }
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onClick={(e) => {
+              e.stopPropagation();
+              pantherSoundtrack.toggleMute();
+            }}
+            className={`fixed bottom-6 left-4 z-30 inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-[11px] font-bold tracking-wider uppercase backdrop-blur-xs transition ${
+              soundState.blocked
+                ? 'border-[#E2B33C] bg-[#C89D3C] text-[#08080A] shadow-[0_0_20px_rgba(226,179,60,0.55)]'
+                : 'border-[#C89D3C]/45 bg-black/60 text-[#E2B33C] hover:border-[#E2B33C] hover:bg-[#C89D3C] hover:text-[#08080A]'
+            }`}
+          >
+            {soundState.muted || soundState.blocked ? (
+              <>
+                <VolumeX className="h-3.5 w-3.5" />
+                <span>{soundState.blocked ? 'Tap for Sound' : 'Sound Off'}</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="h-3.5 w-3.5" />
+                <span>Sound On</span>
+              </>
+            )}
+          </motion.button>
+
+          <motion.button
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.7 }}
+            whileHover={{ opacity: 1 }}
+            transition={{ delay: 0.35 }}
+            onClick={handleSkip}
+            className="fixed right-4 bottom-6 z-30 rounded-full border border-white/15 bg-white/8 px-4 py-1.5 text-[11px] font-medium tracking-[0.16em] text-stone-300 uppercase backdrop-blur-xs transition hover:border-[#C89D3C]/60 hover:text-[#E2B33C]"
+          >
+            Skip
+          </motion.button>
+        </>
       )}
     </div>
   );

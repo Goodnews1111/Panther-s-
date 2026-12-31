@@ -8,6 +8,7 @@ import { CATEGORY_META } from './data/products';
 import { PantherIntro } from './components/PantherIntro';
 import { WelcomeDropBanner } from './components/WelcomeDropBanner';
 import { SectionHeading } from './components/SectionHeading';
+import { pantherSoundtrack } from './utils/soundtrack';
 import { Header } from './components/Header';
 import { HeroDealsStrip } from './components/HeroDealsStrip';
 import { CategoryBar } from './components/CategoryBar';
@@ -85,9 +86,17 @@ function StorefrontContent() {
     window.setTimeout(() => setShowWelcomeDrop(true), 120);
   }, []);
 
+  const handleDismissWelcome = useCallback(() => {
+    setShowWelcomeDrop(false);
+    // Smoothly fade the soundtrack out right as the welcome notification leaves
+    pantherSoundtrack.fadeOutAndStop(1050);
+  }, []);
+
   const handleReplayIntro = () => {
     window.scrollTo({ top: 0 });
     setShowWelcomeDrop(false);
+    // Start synchronously inside user click so Chrome/Safari NEVER blocks Replay Intro audio!
+    pantherSoundtrack.start(true);
     setIntroKey((k) => k + 1);
     setShowIntro(true);
   };
@@ -204,7 +213,7 @@ function StorefrontContent() {
 
       <WelcomeDropBanner
         visible={showWelcomeDrop}
-        onDismiss={() => setShowWelcomeDrop(false)}
+        onDismiss={handleDismissWelcome}
       />
 
       <motion.div

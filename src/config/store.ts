@@ -24,4 +24,6 @@ export const STORE_CONFIG = {
   clientInviteValue: 'join',
   /** Private owner passcode required to unlock Seller / Manager Portal at /?seller=admin */
   sellerPasscode: 'panther2026',
+  /** Optional custom MP3 path (e.g. '/audio/panther-theme.mp3'). Leave empty to use built-in studio hit beat */
+  introAudioUrl: '',
 } as const;
